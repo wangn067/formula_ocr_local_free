@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>免费本地公式 OCR</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --text: #172033;
+      --muted: #667085;
+      --line: #d9e0ea;
+      --primary: #315efb;
+      --primary-dark: #2449d8;
+      --success: #16845b;
+      --danger: #c53b3b;
+      --warning-bg: #fff8e6;
+      --warning-line: #f1d37a;
+      --info-bg: #eef6ff;
+      --info-line: #bcd7ff;
+      --shadow: 0 18px 48px rgba(31, 42, 68, .10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 10% 0%, #e5edff 0, transparent 31%),
+        radial-gradient(circle at 95% 15%, #e8f8f1 0, transparent 25%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+    }
+    button, select, textarea { font: inherit; }
+    .page { width: min(1040px, calc(100% - 32px)); margin: 38px auto 64px; }
+    .hero { margin-bottom: 22px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px;
+      padding: 7px 12px; border-radius: 999px; background: #e8f6ef; color: #176848;
+      font-size: 13px; font-weight: 800;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: clamp(29px, 4vw, 44px); letter-spacing: -.7px; }
+    .hero p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
+    .card {
+      background: var(--card); border: 1px solid rgba(217,224,234,.9); border-radius: 19px;
+      box-shadow: var(--shadow); padding: 25px;
+    }
+    .section + .section { margin-top: 25px; padding-top: 25px; border-top: 1px solid #edf0f5; }
+    .section-title { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 13px; }
+    .section-title h2 { margin: 0; font-size: 19px; }
+    .section-title span { color: var(--muted); font-size: 13px; }
+    .dropzone {
+      border: 2px dashed #b9c5da; border-radius: 16px; min-height: 155px; display: grid; place-items: center;
+      padding: 22px; text-align: center; cursor: pointer; transition: .16s; background: #fafcff;
+    }
+    .dropzone:hover, .dropzone.dragging { border-color: var(--primary); background: #f1f5ff; }
+    .drop-icon { font-size: 34px; line-height: 1; margin-bottom: 8px; }
+    .dropzone strong { display: block; margin-bottom: 5px; }
+    .dropzone small { color: var(--muted); line-height: 1.65; }
+    #fileInput { display: none; }
+    .file-list { display: grid; gap: 8px; margin-top: 12px; }
+    .file-row {
+      display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px;
+      padding: 10px 12px; border: 1px solid #e3e8f0; border-radius: 11px; background: #fff;
+    }
+    .file-index {
+      width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center;
+      background: #eef2ff; color: #334da8; font-weight: 800; font-size: 12px;
+    }
+    .file-meta { min-width: 0; }
+    .file-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 750; }
+    .file-size { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .row-actions { display: flex; gap: 5px; }
+    .icon-btn { border: 1px solid var(--line); background: white; border-radius: 8px; width: 31px; height: 31px; cursor: pointer; }
+    .icon-btn:hover { background: #f4f6fa; }
+    .settings {
+      display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 18px; align-items: end;
+      padding: 15px; border-radius: 13px; background: #f8fafc; border: 1px solid #e6ebf2;
+    }
+    label.field-label { display: block; font-size: 14px; font-weight: 800; margin-bottom: 7px; }
+    select {
+      width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px;
+      background: #fff; color: var(--text); outline: none;
+    }
+    select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(49,94,251,.12); }
+    .hint { color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .button {
+      border: 0; border-radius: 11px; min-height: 44px; padding: 0 18px; cursor: pointer;
+      font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+      text-decoration: none; transition: .15s;
+    }
+    .button.primary { background: var(--primary); color: white; }
+    .button.primary:hover { background: var(--primary-dark); }
+    .button.secondary { background: #eaf0ff; color: #2c49af; }
+    .button.success { background: #e7f6ef; color: #176848; }
+    .button.ghost { background: #f3f5f8; color: #344054; }
+    .button:disabled { opacity: .55; cursor: not-allowed; }
+    .status-box { display: none; margin-top: 16px; padding: 15px; border-radius: 12px; background: #f7f9fc; border: 1px solid #e5eaf2; }
+    .status-box.show { display: block; }
+    .status-line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; margin-bottom: 9px; }
+    .status-line span { white-space: pre-wrap; line-height: 1.55; }
+    .status-elapsed { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .progress { height: 10px; border-radius: 99px; overflow: hidden; background: #e4e9f1; }
+    .progress > div { height: 100%; width: 0; background: linear-gradient(90deg, #315efb, #6b8bff); transition: width .25s; }
+    .progress.failed > div { background: linear-gradient(90deg, #d97575, #c53b3b); }
+    .error { color: var(--danger); }
+    .error-card { display: none; margin-top: 14px; border: 1px solid #f0c9c9; background: #fdf6f6; border-radius: 13px; padding: 15px 17px; }
+    .error-card.show { display: block; }
+    .error-card h3 { margin: 0 0 6px; font-size: 15px; color: var(--danger); }
+    .error-card .error-brief { margin: 0 0 10px; font-size: 13.5px; line-height: 1.7; color: #5b3a3a; }
+    .error-card ol { margin: 0 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.8; color: #5b3a3a; }
+    .error-card details { margin-top: 10px; font-size: 12px; }
+    .error-card summary { cursor: pointer; color: var(--muted); user-select: none; }
+    .error-card pre {
+      margin: 8px 0 0; max-height: 220px; overflow: auto; padding: 10px;
+      background: #2b2f36; color: #d7dde6; border-radius: 9px; font-size: 11.5px; line-height: 1.55;
+      white-space: pre-wrap; word-break: break-all;
+    }
+    .model-status { margin-top: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.8; }
+    .model-status b { color: var(--success); }
+    .model-status .bad { color: var(--danger); font-weight: 700; }
+    .success-text { color: var(--success); }
+    .notice { margin-top: 18px; border: 1px solid var(--warning-line); background: var(--warning-bg); border-radius: 13px; padding: 14px 16px; color: #6d5415; line-height: 1.75; font-size: 13px; }
+    .info { margin-bottom: 18px; border: 1px solid var(--info-line); background: var(--info-bg); border-radius: 13px; padding: 14px 16px; color: #274c77; line-height: 1.75; font-size: 13px; }
+    .preview-section { display: none; }
+    .preview-section.show { display: block; }
+    textarea {
+      width: 100%; min-height: 420px; resize: vertical; border: 1px solid var(--line); border-radius: 12px;
+      padding: 14px; outline: none; color: #152238; background: #fbfcfe;
+      font-family: Consolas, "Microsoft YaHei", monospace; font-size: 14px; line-height: 1.7;
+    }
+    .preview-note { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .footer-note { margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.7; text-align: center; }
+    code { padding: 1px 5px; border-radius: 5px; background: rgba(30, 64, 175, .08); }
+    @media (max-width: 720px) {
+      .page { width: min(100% - 20px, 1040px); margin-top: 22px; }
+      .card { padding: 17px; border-radius: 15px; }
+      .settings { grid-template-columns: 1fr; align-items: start; }
+      .section-title { align-items: flex-start; flex-direction: column; gap: 4px; }
+      .file-row { grid-template-columns: 28px 1fr; }
+      .row-actions { grid-column: 2; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div class="badge">完全免费 · 本地识别 · 不需要 API 密钥</div>
+      <h1>公式试卷 OCR</h1>
+      <p>批量上传图片或 PDF，在电脑本地识别中文与数学公式，再生成可用 WPS/Word 打开的 DOCX。</p>
+    </header>
+
+    <div class="info">
+      <strong>第一次使用：</strong>程序会自动安装 Pix2Text 和 Pandoc，并在首次识别时下载开源模型，可能需要较长时间和数 GB 磁盘空间。以后再次使用不收费，图片也不会上传到第三方识别服务。
+    </div>
+
+    <section class="card">
+      <div class="section">
+        <div class="section-title">
+          <h2>1. 选择图片或 PDF</h2>
+          <span>可调整顺序；列表顺序就是识别页序</span>
+        </div>
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <div>
+            <div class="drop-icon">⌁</div>
+            <strong>点击选择，或把文件拖到这里</strong>
+            <small>支持 PNG、JPG、WebP、BMP、TIFF、PDF；一次最多 100 个文件，总大小不超过 200 MB</small>
+          </div>
+        </label>
+        <input id="fileInput" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff,.pdf">
+        <div class="file-list" id="fileList"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <h2>2. 识别设置</h2>
+          <span>分辨率越高，通常越清楚，但 CPU 处理越慢</span>
+        </div>
+        <div class="settings">
+          <div>
+            <label class="field-label" for="quality">识别清晰度</label>
+            <select id="quality">
+              <option value="fast">快速（768，适合清晰截图）</option>
+              <option value="balanced" selected>平衡（1024，推荐）</option>
+              <option value="clear">高清（1280，适合小字和复杂公式）</option>
+            </select>
+          </div>
+          <div class="hint">普通电脑建议先选“平衡”。几十页资料最好分批处理，每批 5—15 页更稳定，也方便校对。</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <h2>3. 开始识别</h2>
+          <span>运行时不要关闭黑色启动窗口</span>
+        </div>
+        <div class="actions">
+          <button class="button primary" id="startBtn" type="button">本地识别并生成 DOCX</button>
+          <button class="button ghost" id="clearBtn" type="button">清空文件</button>
+          <a class="button secondary" id="docxBtn" hidden>下载 DOCX</a>
+          <a class="button secondary" id="mdBtn" hidden>下载校对文本</a>
+        </div>
+        <div class="status-box" id="statusBox">
+          <div class="status-line">
+            <span id="statusText">准备中……</span>
+            <span class="status-elapsed" id="statusElapsed"></span>
+            <strong id="statusPercent">0%</strong>
+          </div>
+          <div class="progress" id="progressWrap"><div id="progressBar"></div></div>
+          <div class="error-card" id="errorCard">
+            <h3 id="errorTitle">识别失败</h3>
+            <p class="error-brief" id="errorBrief"></p>
+            <ol id="errorSteps"></ol>
+            <div class="actions">
+              <button class="button secondary" id="repairBtn" type="button" hidden>修复模型</button>
+            </div>
+            <details id="errorDetails">
+              <summary>展开技术信息（供排查）</summary>
+              <pre id="errorTrace"></pre>
+            </details>
+          </div>
+          <div class="model-status" id="modelStatus"></div>
+        </div>
+      </div>
+
+      <div class="section preview-section" id="previewSection">
+        <div class="section-title">
+          <h2>4. 预览和校对</h2>
+          <span>修改后可重新生成 DOCX，不需要重新识别图片</span>
+        </div>
+        <p class="preview-note">普通文字可直接修改；公式采用 LaTeX，例如 <code>$x^2$</code>、<code>\frac{1}{2}</code>。保存后会转换成 DOCX 中的原生公式。</p>
+        <textarea id="markdownEditor" spellcheck="false" placeholder="识别完成后会在这里显示校对文本。"></textarea>
+        <div class="actions" style="margin-top: 12px;">
+          <button class="button success" id="regenerateBtn" type="button">保存修改并重新生成 DOCX</button>
+          <button class="button ghost" id="copyBtn" type="button">复制校对文本</button>
+        </div>
+      </div>
+
+      <div class="notice">
+        <strong>格式说明：</strong>生成的 DOCX 会把 LaTeX 数学内容转换成 Word/WPS 的 OMML 原生公式，比复制普通文本更稳定。但开源 OCR 无法保证版式与原图百分之百一致；集合符号、上下标、分式、根式、矩阵、大括号和题目选项仍建议抽查。
+      </div>
+    </section>
+    <div class="footer-note">识别文件和结果保存在当前工具文件夹中，超过 7 天会在下次启动时自动清理。</div>
+  </main>
+
+<script>
+  const fileInput = document.getElementById('fileInput');
+  const dropzone = document.getElementById('dropzone');
+  const fileList = document.getElementById('fileList');
+  const quality = document.getElementById('quality');
+  const startBtn = document.getElementById('startBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const docxBtn = document.getElementById('docxBtn');
+  const mdBtn = document.getElementById('mdBtn');
+  const statusBox = document.getElementById('statusBox');
+  const statusText = document.getElementById('statusText');
+  const statusPercent = document.getElementById('statusPercent');
+  const statusElapsed = document.getElementById('statusElapsed');
+  const progressBar = document.getElementById('progressBar');
+  const progressWrap = document.getElementById('progressWrap');
+  const previewSection = document.getElementById('previewSection');
+  const markdownEditor = document.getElementById('markdownEditor');
+  const regenerateBtn = document.getElementById('regenerateBtn');
+  const copyBtn = document.getElementById('copyBtn');
+  const errorCard = document.getElementById('errorCard');
+  const errorTitle = document.getElementById('errorTitle');
+  const errorBrief = document.getElementById('errorBrief');
+  const errorSteps = document.getElementById('errorSteps');
+  const errorTrace = document.getElementById('errorTrace');
+  const repairBtn = document.getElementById('repairBtn');
+  const modelStatus = document.getElementById('modelStatus');
+
+  let files = [];
+  let polling = null;
+  let currentJobId = null;
+  let jobStartedAt = 0;
+
+  function fmtElapsed(ms) {
+    const s = Math.floor(ms / 1000);
+    if (s < 60) return `${s} 秒`;
+    return `${Math.floor(s / 60)} 分 ${s % 60} 秒`;
+  }
+
+  function hideError() {
+    errorCard.classList.remove('show');
+    repairBtn.hidden = true;
+    progressWrap.classList.remove('failed');
+  }
+
+  function showError(err, fallbackMessage) {
+    errorCard.classList.add('show');
+    progressWrap.classList.add('failed');
+    errorTitle.textContent = (err && err.title) || '识别失败';
+    errorBrief.textContent = (err && err.brief) || fallbackMessage || '处理失败。';
+    errorSteps.innerHTML = '';
+    ((err && err.steps) || []).forEach(step => {
+      const li = document.createElement('li');
+      li.textContent = step;
+      errorSteps.appendChild(li);
+    });
+    repairBtn.hidden = !(err && err.repair);
+    errorTrace.textContent = (err && err.detail) || fallbackMessage || '（无更多技术信息）';
+  }
+
+  async function loadModelStatus() {
+    try {
+      const response = await fetch('/api/models/status');
+      const data = await response.json();
+      if (!response.ok || !data.models) return;
+      const bad = data.models.filter(m => m.status !== 'ok');
+      if (!bad.length) {
+        modelStatus.innerHTML = '<b>✓</b> 本地模型已就绪（6/6），识别不会重复下载。';
+      } else {
+        modelStatus.innerHTML = `<span class="bad">⚠</span> ${bad.length} 组模型未就绪（${bad.map(m => m.title).join('、')}），首次识别会自动下载，也可点击“修复模型”预先下载。`;
+        repairBtn.hidden = false;
+        statusBox.classList.add('show');
+        if (!statusText.textContent || statusText.textContent === '准备中……') {
+          statusText.textContent = '模型未就绪，识别前需要先下载（约 400 MB，支持断点续传）。';
+        }
+      }
+    } catch (_) { /* 状态检查失败不影响主流程 */ }
+  }
+  loadModelStatus();
+
+  function humanSize(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+  }
+
+  function renderFiles() {
+    fileList.innerHTML = '';
+    files.forEach((file, index) => {
+      const row = document.createElement('div');
+      row.className = 'file-row';
+      row.innerHTML = `
+        <div class="file-index">${index + 1}</div>
+        <div class="file-meta">
+          <div class="file-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>
+          <div class="file-size">${humanSize(file.size)}</div>
+        </div>
+        <div class="row-actions">
+          <button class="icon-btn" type="button" title="上移" data-action="up" data-index="${index}">↑</button>
+          <button class="icon-btn" type="button" title="下移" data-action="down" data-index="${index}">↓</button>
+          <button class="icon-btn" type="button" title="删除" data-action="remove" data-index="${index}">×</button>
+        </div>`;
+      fileList.appendChild(row);
+    });
+  }
+
+  function addFiles(newFiles) {
+    const allowed = /\.(png|jpe?g|webp|bmp|tiff?|pdf)$/i;
+    const accepted = Array.from(newFiles).filter(file => allowed.test(file.name));
+    files.push(...accepted);
+    if (files.length > 100) files = files.slice(0, 100);
+    renderFiles();
+  }
+
+  fileInput.addEventListener('change', () => {
+    addFiles(fileInput.files);
+    fileInput.value = '';
+  });
+
+  ['dragenter', 'dragover'].forEach(type => dropzone.addEventListener(type, event => {
+    event.preventDefault();
+    dropzone.classList.add('dragging');
+  }));
+  ['dragleave', 'drop'].forEach(type => dropzone.addEventListener(type, event => {
+    event.preventDefault();
+    dropzone.classList.remove('dragging');
+  }));
+  dropzone.addEventListener('drop', event => addFiles(event.dataTransfer.files));
+
+  fileList.addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const index = Number(button.dataset.index);
+    const action = button.dataset.action;
+    if (action === 'remove') files.splice(index, 1);
+    if (action === 'up' && index > 0) [files[index - 1], files[index]] = [files[index], files[index - 1]];
+    if (action === 'down' && index < files.length - 1) [files[index + 1], files[index]] = [files[index], files[index + 1]];
+    renderFiles();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    files = [];
+    renderFiles();
+    resetResults();
+  });
+
+  function resetResults() {
+    currentJobId = null;
+    docxBtn.hidden = true;
+    mdBtn.hidden = true;
+    docxBtn.removeAttribute('href');
+    mdBtn.removeAttribute('href');
+    previewSection.classList.remove('show');
+    markdownEditor.value = '';
+    hideError();
+    statusElapsed.textContent = '';
+  }
+
+  function showStatus(message, percent = 0, type = '') {
+    statusBox.classList.add('show');
+    statusText.textContent = message;
+    statusText.className = type;
+    const bounded = Math.max(0, Math.min(100, Number(percent) || 0));
+    statusPercent.textContent = `${Math.round(bounded)}%`;
+    progressBar.style.width = `${bounded}%`;
+    if (jobStartedAt && type !== 'error') {
+      statusElapsed.textContent = `已用时 ${fmtElapsed(Date.now() - jobStartedAt)}`;
+    }
+  }
+
+  async function loadPreview(jobId) {
+    const response = await fetch(`/api/jobs/${jobId}/text`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || '读取校对文本失败');
+    markdownEditor.value = data.markdown || '';
+    previewSection.classList.add('show');
+  }
+
+  async function pollJob(jobId) {
+    try {
+      const response = await fetch(`/api/jobs/${jobId}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || '查询任务失败');
+      const type = data.status === 'error' ? 'error' : data.status === 'completed' ? 'success-text' : '';
+      showStatus(data.message || data.status, data.progress || 0, type);
+      if (data.status === 'completed') {
+        clearInterval(polling);
+        polling = null;
+        startBtn.disabled = false;
+        hideError();
+        statusElapsed.textContent = '';
+        if (data.kind === 'repair') {
+          modelStatus.innerHTML = '<b>✓</b> 模型修复完成，可以重新开始识别。';
+          loadModelStatus();
+          return;
+        }
+        currentJobId = jobId;
+        docxBtn.hidden = false;
+        mdBtn.hidden = false;
+        docxBtn.href = `/api/jobs/${jobId}/download/docx`;
+        mdBtn.href = `/api/jobs/${jobId}/download/md`;
+        await loadPreview(jobId);
+      } else if (data.status === 'error') {
+        clearInterval(polling);
+        polling = null;
+        startBtn.disabled = false;
+        const err = data.error || null;
+        if (err) err.detail = data.error_detail || '';
+        showError(err, data.message);
+      }
+    } catch (error) {
+      clearInterval(polling);
+      polling = null;
+      startBtn.disabled = false;
+      showStatus(error.message || '查询任务失败', 0, 'error');
+    }
+  }
+
+  repairBtn.addEventListener('click', async () => {
+    repairBtn.disabled = true;
+    hideError();
+    jobStartedAt = Date.now();
+    showStatus('正在创建模型修复任务……', 2);
+    try {
+      const response = await fetch('/api/maintenance/repair-models', { method: 'POST' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || '创建修复任务失败');
+      showStatus('正在修复模型：检查并重新下载损坏的模型……', 5);
+      await pollJob(data.job_id);
+      if (!polling) polling = setInterval(() => pollJob(data.job_id), 1600);
+    } catch (error) {
+      showStatus(error.message || '创建修复任务失败', 0, 'error');
+    } finally {
+      repairBtn.disabled = false;
+    }
+  });
+
+  startBtn.addEventListener('click', async () => {
+    resetResults();
+    if (!files.length) {
+      showStatus('请先选择图片或 PDF。', 0, 'error');
+      return;
+    }
+
+    const form = new FormData();
+    form.append('quality', quality.value);
+    files.forEach(file => form.append('files', file, file.name));
+
+    startBtn.disabled = true;
+    jobStartedAt = Date.now();
+    showStatus('正在检查运行环境……', 1);
+    try {
+      const response = await fetch('/api/jobs', { method: 'POST', body: form });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || '创建任务失败');
+      await pollJob(data.job_id);
+      if (!polling) polling = setInterval(() => pollJob(data.job_id), 1600);
+    } catch (error) {
+      startBtn.disabled = false;
+      showStatus(error.message || '创建任务失败', 0, 'error');
+    }
+  });
+
+  regenerateBtn.addEventListener('click', async () => {
+    if (!currentJobId) return;
+    if (!markdownEditor.value.trim()) {
+      showStatus('校对文本不能为空。', 100, 'error');
+      return;
+    }
+    regenerateBtn.disabled = true;
+    showStatus('正在按校对后的内容重新生成 DOCX……', 96);
+    try {
+      const response = await fetch(`/api/jobs/${currentJobId}/regenerate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ markdown: markdownEditor.value })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || '重新生成失败');
+      const stamp = Date.now();
+      docxBtn.href = `/api/jobs/${currentJobId}/download/docx?t=${stamp}`;
+      mdBtn.href = `/api/jobs/${currentJobId}/download/md?t=${stamp}`;
+      showStatus(data.message || '已重新生成 DOCX。', 100, 'success-text');
+    } catch (error) {
+      showStatus(error.message || '重新生成失败', 100, 'error');
+    } finally {
+      regenerateBtn.disabled = false;
+    }
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(markdownEditor.value);
+      const original = copyBtn.textContent;
+      copyBtn.textContent = '已复制';
+      setTimeout(() => { copyBtn.textContent = original; }, 1200);
+    } catch (_) {
+      markdownEditor.select();
+      document.execCommand('copy');
+    }
+  });
+</script>
+</body>
+</html>

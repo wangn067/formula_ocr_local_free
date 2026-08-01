@@ -1,0 +1,17 @@
+# Python 虚拟环境（约 2 GB，由 start.bat 自动重建）
+.venv/
+.venv.bak/
+
+# 识别临时文件与用户结果（隐私：不上传用户文档）
+work/
+results/
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 工具自身配置
+.workbuddy/
+.DS_Store
+Thumbs.db
