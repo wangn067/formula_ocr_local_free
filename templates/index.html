@@ -458,6 +458,27 @@
     } catch (_) { /* 存储失败不阻断流程 */ }
   }
 
+  function saveCurrentJobId(jobId) {
+    if (!jobId) return;
+    try {
+      localStorage.setItem('formula_ocr_current_job_id', jobId);
+    } catch (_) {}
+  }
+
+  function loadCurrentJobId() {
+    try {
+      return localStorage.getItem('formula_ocr_current_job_id') || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearCurrentJobId() {
+    try {
+      localStorage.removeItem('formula_ocr_current_job_id');
+    } catch (_) {}
+  }
+
   function clearOldConfirmedState() {
     try {
       const keys = [];
@@ -519,6 +540,30 @@
     } catch (_) { /* 状态检查失败不影响主流程 */ }
   }
   loadModelStatus();
+
+  // 页面加载时尝试恢复上次的识别结果（刷新后保留状态）
+  (async function restoreLastJob() {
+    const lastJobId = loadCurrentJobId();
+    if (!lastJobId) return;
+    try {
+      const response = await fetch(`/api/jobs/${lastJobId}`);
+      const data = await response.json();
+      if (!response.ok || data.status !== 'completed') {
+        clearCurrentJobId();
+        return;
+      }
+      currentJobId = lastJobId;
+      docxBtn.hidden = false;
+      mdBtn.hidden = false;
+      docxBtn.href = `/api/jobs/${lastJobId}/download/docx`;
+      mdBtn.href = `/api/jobs/${lastJobId}/download/md`;
+      renderWarnings(data.warnings);
+      await loadPreview(lastJobId);
+      showStatus('已恢复上次识别结果', 100, 'success-text');
+    } catch (_) {
+      clearCurrentJobId();
+    }
+  })();
 
   function humanSize(bytes) {
     if (bytes < 1024) return `${bytes} B`;
@@ -594,6 +639,7 @@
 
   function resetResults() {
     currentJobId = null;
+    clearCurrentJobId();
     docxBtn.hidden = true;
     mdBtn.hidden = true;
     docxBtn.removeAttribute('href');
@@ -839,6 +885,7 @@ function switchTab(name) {
           return;
         }
         currentJobId = jobId;
+        saveCurrentJobId(jobId);
         docxBtn.hidden = false;
         mdBtn.hidden = false;
         docxBtn.href = `/api/jobs/${jobId}/download/docx`;
