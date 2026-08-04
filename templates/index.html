@@ -132,7 +132,47 @@
       padding: 14px; outline: none; color: #152238; background: #fbfcfe;
       font-family: Consolas, "Microsoft YaHei", monospace; font-size: 14px; line-height: 1.7;
     }
+    textarea.readonly { background: #f4f6f9; }
     .preview-note { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--line); padding-bottom: 10px; flex-wrap: wrap; }
+    .tab { padding: 8px 14px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; font-size: 14px; font-weight: 700; color: var(--muted); background: transparent; }
+    .tab:hover { background: #f1f5ff; color: var(--primary); }
+    .tab.active { background: #eaf0ff; color: var(--primary); border-color: #c9d6ff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .warning-box { margin-bottom: 14px; padding: 12px 14px; border-radius: 11px; background: #fff8e6; border: 1px solid #f1d37a; color: #6d5415; font-size: 13px; line-height: 1.7; }
+    .warning-box ul { margin: 6px 0 0; padding-left: 18px; }
+    .question-card { border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; background: #fbfcfe; }
+    .question-card h4 { margin: 0 0 10px; font-size: 15px; color: var(--primary); }
+    .question-card .field { margin-bottom: 10px; }
+    .question-card label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .question-card textarea { min-height: 70px; font-size: 14px; }
+    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .option-row { display: flex; gap: 8px; align-items: flex-start; }
+    .option-row span { min-width: 22px; height: 22px; border-radius: 6px; background: #eef2ff; color: #334da8; font-weight: 800; font-size: 12px; display: grid; place-items: center; margin-top: 6px; }
+    .option-row textarea { flex: 1; min-height: 54px; }
+    .preview-iframe { width: 100%; height: 520px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .tab-actions { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .split-view { display: flex; gap: 16px; height: 620px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
+    .split-left { flex: 1.2; display: flex; flex-direction: column; min-width: 0; background: #f4f6f9; }
+    .split-right { flex: 1; min-width: 320px; max-width: 520px; display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+    .image-toolbar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: #fff; }
+    .image-toolbar button { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 13px; }
+    .image-toolbar button:hover { background: #f1f5ff; }
+    .image-viewport { flex: 1; overflow: hidden; position: relative; display: grid; place-items: center; }
+    .image-viewport img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center center; transition: transform 0.15s ease; cursor: grab; }
+    .image-viewport img.grabbing { cursor: grabbing; }
+    .cards-scroll { flex: 1; overflow-y: auto; padding: 14px; }
+    .formula-badge { display: inline-block; background: #eef2ff; color: #334da8; padding: 1px 6px; border-radius: 5px; font-size: 12px; font-weight: 700; margin-left: 6px; cursor: pointer; }
+    .formula-badge:hover { background: #dce4ff; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; z-index: 1000; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 16px; width: 90%; max-width: 640px; max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
+    .modal-header { padding: 16px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { margin: 0; font-size: 16px; }
+    .modal-body { padding: 16px 18px; overflow-y: auto; }
+    .modal-footer { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-end; }
+    .math-preview-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-height: 70px; background: #fbfcfe; margin-top: 10px; overflow-x: auto; }
     .footer-note { margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.7; text-align: center; }
     code { padding: 1px 5px; border-radius: 5px; background: rgba(30, 64, 175, .08); }
     @media (max-width: 720px) {
@@ -231,11 +271,75 @@
           <h2>4. 预览和校对</h2>
           <span>修改后可重新生成 DOCX，不需要重新识别图片</span>
         </div>
-        <p class="preview-note">普通文字可直接修改；公式采用 LaTeX，例如 <code>$x^2$</code>、<code>\frac{1}{2}</code>。保存后会转换成 DOCX 中的原生公式。</p>
-        <textarea id="markdownEditor" spellcheck="false" placeholder="识别完成后会在这里显示校对文本。"></textarea>
-        <div class="actions" style="margin-top: 12px;">
-          <button class="button success" id="regenerateBtn" type="button">保存修改并重新生成 DOCX</button>
-          <button class="button ghost" id="copyBtn" type="button">复制校对文本</button>
+        <div class="warning-box" id="warningBox" hidden>
+          <strong>注意：</strong>以下问题建议人工校对
+          <ul id="warningList"></ul>
+        </div>
+        <div class="tabs" id="previewTabs">
+          <button class="tab active" data-tab="raw" type="button">原始识别结果</button>
+          <button class="tab" data-tab="clean" type="button">清洗后结果</button>
+          <button class="tab" data-tab="cards" type="button">题目卡片校对</button>
+          <button class="tab" data-tab="compare" type="button">原图对照</button>
+          <button class="tab" data-tab="wps" type="button">WPS 预览</button>
+        </div>
+
+        <div class="tab-panel active" id="panel-raw">
+          <p class="preview-note">这是 Pix2Text 的原始输出，包含未清洗的 LaTeX 命令，仅供对比参考，不可编辑。</p>
+          <textarea id="rawEditor" class="readonly" spellcheck="false" readonly placeholder="原始识别结果会显示在这里。"></textarea>
+          <div class="tab-actions">
+            <button class="button ghost" id="copyRawBtn" type="button">复制原始文本</button>
+            <a class="button secondary" id="rawMdBtn" hidden>下载原始 Markdown</a>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-clean">
+          <p class="preview-note">这是自动清洗后的 Markdown，已移除字体嵌套、规范数集符号等。若题目卡片未正确拆分，可在这里直接修改，然后回到“题目卡片校对”点击重新生成。</p>
+          <textarea id="cleanEditor" spellcheck="false" placeholder="清洗后的 Markdown 会显示在这里。"></textarea>
+          <div class="tab-actions">
+            <button class="button ghost" id="copyCleanBtn" type="button">复制清洗文本</button>
+            <a class="button secondary" id="cleanMdBtn" hidden>下载清洗 Markdown</a>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-cards">
+          <p class="preview-note">按题目卡片校对：每题确认后"生成正式 DOCX"按钮才可用。公式仍用 LaTeX，例如 <code>$x^2$</code>、<code>\frac{1}{2}</code>。<span id="confirmStatus" style="color:#16845b;font-weight:700;"></span></p>
+          <div id="questionsContainer"></div>
+          <div class="actions" style="margin-top: 12px; flex-wrap: wrap; gap: 8px;">
+            <button class="button success" id="regenerateBtn" type="button" disabled>生成正式 DOCX（需逐题确认）</button>
+            <button class="button ghost" id="draftBtn" type="button">导出草稿（跳过确认）</button>
+            <button class="button ghost" id="copyBtn" type="button">复制校对文本</button>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-compare">
+          <p class="preview-note">左侧为上传原图，右侧为题卡。可缩放、拖拽、翻页；点击题卡中的“公式”标记可编辑 LaTeX。</p>
+          <div class="split-view">
+            <div class="split-left">
+              <div class="image-toolbar">
+                <button id="zoomOutBtn" type="button">-</button>
+                <span id="zoomLabel" style="font-size:13px;color:var(--muted);min-width:54px;text-align:center;">100%</span>
+                <button id="zoomInBtn" type="button">+</button>
+                <button id="zoomResetBtn" type="button">重置</button>
+                <span style="flex:1"></span>
+                <button id="prevPageBtn" type="button">上一页</button>
+                <span id="pageLabel" style="font-size:13px;color:var(--muted);min-width:70px;text-align:center;">1 / 1</span>
+                <button id="nextPageBtn" type="button">下一页</button>
+              </div>
+              <div class="image-viewport" id="imageViewport">
+                <img id="compareImage" src="" alt="原图对照" draggable="false" />
+              </div>
+            </div>
+            <div class="split-right">
+              <div class="cards-scroll" id="compareCardsContainer">
+                <p class="preview-note">识别完成后这里会显示题目卡片。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-wps">
+          <p class="preview-note">下方为 Pandoc 转换后的 HTML 预览（含 MathML），可大致判断公式排版效果。</p>
+          <iframe id="previewFrame" class="preview-iframe" src="about:blank"></iframe>
         </div>
       </div>
 
@@ -246,7 +350,29 @@
     <div class="footer-note">识别文件和结果保存在当前工具文件夹中，超过 7 天会在下次启动时自动清理。</div>
   </main>
 
-<script>
+  <div class="modal-overlay" id="formulaModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>编辑公式 LaTeX</h3>
+        <button class="button ghost" id="closeModalBtn" type="button">关闭</button>
+      </div>
+      <div class="modal-body">
+        <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">LaTeX 源码</label>
+        <textarea id="formulaSource" spellcheck="false" style="min-height:90px;font-family:Consolas,monospace;"></textarea>
+        <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-top:12px;margin-bottom:6px;">
+          <input type="checkbox" id="formulaDisplay" /> 独立公式（$$）
+        </label>
+        <button class="button secondary" id="renderFormulaBtn" type="button" style="margin-top:8px;">渲染预览</button>
+        <div class="math-preview-box" id="formulaPreview">点击“渲染预览”查看效果</div>
+      </div>
+      <div class="modal-footer">
+        <button class="button ghost" id="cancelFormulaBtn" type="button">取消</button>
+        <button class="button success" id="saveFormulaBtn" type="button">保存到题卡</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
   const fileInput = document.getElementById('fileInput');
   const dropzone = document.getElementById('dropzone');
   const fileList = document.getElementById('fileList');
@@ -262,9 +388,20 @@
   const progressBar = document.getElementById('progressBar');
   const progressWrap = document.getElementById('progressWrap');
   const previewSection = document.getElementById('previewSection');
-  const markdownEditor = document.getElementById('markdownEditor');
+  const rawEditor = document.getElementById('rawEditor');
+  const cleanEditor = document.getElementById('cleanEditor');
+  const previewFrame = document.getElementById('previewFrame');
+  const questionsContainer = document.getElementById('questionsContainer');
+  const warningBox = document.getElementById('warningBox');
+  const warningList = document.getElementById('warningList');
+  const previewTabs = document.getElementById('previewTabs');
   const regenerateBtn = document.getElementById('regenerateBtn');
+  const draftBtn = document.getElementById('draftBtn');
   const copyBtn = document.getElementById('copyBtn');
+  const copyRawBtn = document.getElementById('copyRawBtn');
+  const copyCleanBtn = document.getElementById('copyCleanBtn');
+  const rawMdBtn = document.getElementById('rawMdBtn');
+  const cleanMdBtn = document.getElementById('cleanMdBtn');
   const errorCard = document.getElementById('errorCard');
   const errorTitle = document.getElementById('errorTitle');
   const errorBrief = document.getElementById('errorBrief');
@@ -277,6 +414,8 @@
   let polling = null;
   let currentJobId = null;
   let jobStartedAt = 0;
+  let currentQuestions = [];
+  let currentWarnings = [];
 
   function fmtElapsed(ms) {
     const s = Math.floor(ms / 1000);
@@ -403,8 +542,23 @@
     mdBtn.hidden = true;
     docxBtn.removeAttribute('href');
     mdBtn.removeAttribute('href');
+    rawMdBtn.hidden = true;
+    cleanMdBtn.hidden = true;
+    rawMdBtn.removeAttribute('href');
+    cleanMdBtn.removeAttribute('href');
     previewSection.classList.remove('show');
-    markdownEditor.value = '';
+    rawEditor.value = '';
+    cleanEditor.value = '';
+    previewFrame.src = 'about:blank';
+    questionsContainer.innerHTML = '';
+    compareCardsContainer.innerHTML = '<p class="preview-note">识别完成后这里会显示题目卡片。</p>';
+    compareImage.src = '';
+    compareState.pageImages = [];
+    compareState.currentPage = 0;
+    compareState.zoom = 1;
+    compareState.panX = 0;
+    compareState.panY = 0;
+    renderWarnings([]);
     hideError();
     statusElapsed.textContent = '';
   }
@@ -421,12 +575,142 @@
     }
   }
 
+  function stemBlocksToMarkdown(blocks) {
+    return (blocks || []).map(b => {
+      if (b.type === 'inline_math') return `$${b.content}$`;
+      if (b.type === 'display_math') return `\n\n$$${b.content}$$\n\n`;
+      return b.content;
+    }).join('');
+  }
+
+  function renderWarnings(warnings) {
+    currentWarnings = warnings || [];
+    if (!currentWarnings.length) {
+      warningBox.hidden = true;
+      warningList.innerHTML = '';
+      return;
+    }
+    warningBox.hidden = false;
+    warningList.innerHTML = currentWarnings.map(w => `<li>${escapeHtml(w)}</li>`).join('');
+  }
+
+  function renderQuestions(questions) {
+    currentQuestions = questions || [];
+    questionsContainer.innerHTML = '';
+    if (!currentQuestions.length) {
+      questionsContainer.innerHTML = '<p class="preview-note">未识别到结构化题目，请切换到"清洗后结果"直接编辑 Markdown。</p>';
+      return;
+    }
+    currentQuestions.forEach((q, idx) => {
+      const stem = stemBlocksToMarkdown(q.stem_blocks).trim();
+      const card = document.createElement('div');
+      card.className = 'question-card';
+      card.dataset.index = idx;
+      let optionsHtml = '';
+      if (q.options && q.options.length) {
+        optionsHtml = '<div class="options-grid">' + q.options.map(o => ''
+          + '<div class="option-row">'
+          + '<span>' + escapeHtml(o.label) + '</span>'
+          + '<textarea data-label="' + escapeHtml(o.label) + '" spellcheck="false">' + escapeHtml(o.content) + '</textarea>'
+          + '</div>'
+        ).join('') + '</div>';
+      }
+      const needsReviewBadge = q.needs_review ? '<span style="color:red;font-size:12px;margin-left:8px;">(需校对)</span>' : '';
+      const qWarnings = (q.warnings || []).length ? '<div style="color:#c53b3b;font-size:12px;margin-top:4px;">' + q.warnings.map(w => escapeHtml(w)).join('<br>') + '</div>' : '';
+      card.innerHTML = ''
+        + '<h4>'
+        + '第 <input type="number" class="qnum-editor" value="' + q.number + '" min="1" style="width:48px;text-align:center;font-weight:700;" data-original="' + q.number + '"> 题'
+        + needsReviewBadge
+        + '</h4>'
+        + qWarnings
+        + '<div class="field">'
+        + '<label>题干（可直接修改文字和 LaTeX 公式）</label>'
+        + '<textarea class="stem-editor" spellcheck="false">' + escapeHtml(stem) + '</textarea>'
+        + '</div>'
+        + '<div class="field">'
+        + '<label>选项</label>'
+        + optionsHtml
+        + '</div>'
+        + '<div class="field">'
+        + '<label><input type="checkbox" class="question-confirm" data-index="' + idx + '"> 本题已确认无误</label>'
+        + '</div>'
+      ;
+      questionsContainer.appendChild(card);
+    });
+
+    document.querySelectorAll('.question-confirm').forEach(checkbox => {
+      checkbox.addEventListener('change', updateRegenerateButton);
+    });
+    updateRegenerateButton();
+  }
+function rebuildMarkdownFromCards() {
+    if (!currentQuestions.length) {
+      return cleanEditor.value || '';
+    }
+    const parts = [];
+    document.querySelectorAll('.question-card').forEach(card => {
+      const idx = Number(card.dataset.index);
+      const q = currentQuestions[idx];
+      const stem = card.querySelector('.stem-editor').value.trim();
+      const qnumInput = card.querySelector('.qnum-editor');
+      const qnum = qnumInput ? parseInt(qnumInput.value) || q.number : q.number;
+      parts.push(qnum + '. ' + stem);
+      const optionTexts = [];
+      card.querySelectorAll('.option-row textarea').forEach(ta => {
+        optionTexts.push({ label: ta.dataset.label, content: ta.value.trim() });
+      });
+      if (optionTexts.length) {
+        if (q.options_same_line && optionTexts.length === 4) {
+          parts.push(optionTexts.map(o => o.label + '. ' + o.content).join('    '));
+        } else if (optionTexts.length === 4) {
+          parts.push(optionTexts[0].label + '. ' + optionTexts[0].content + '    ' + optionTexts[1].label + '. ' + optionTexts[1].content);
+          parts.push(optionTexts[2].label + '. ' + optionTexts[2].content + '    ' + optionTexts[3].label + '. ' + optionTexts[3].content);
+        } else {
+          parts.push(...optionTexts.map(o => o.label + '. ' + o.content));
+        }
+      }
+    });
+    return parts.join('\n\n') + '\n';
+  }
+
+function switchTab(name) {
+    previewTabs.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${name}`));
+  }
+
+  previewTabs.addEventListener('click', event => {
+    const tab = event.target.closest('.tab');
+    if (!tab) return;
+    switchTab(tab.dataset.tab);
+  });
+
   async function loadPreview(jobId) {
-    const response = await fetch(`/api/jobs/${jobId}/text`);
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || '读取校对文本失败');
-    markdownEditor.value = data.markdown || '';
+    const [rawRes, cleanRes, qsRes] = await Promise.all([
+      fetch(`/api/jobs/${jobId}/text/raw`),
+      fetch(`/api/jobs/${jobId}/text/clean`),
+      fetch(`/api/jobs/${jobId}/questions`),
+    ]);
+    const rawData = await rawRes.json();
+    const cleanData = await cleanRes.json();
+    const qsData = await qsRes.json();
+    if (!rawRes.ok) throw new Error(rawData.error || '读取原始文本失败');
+    if (!cleanRes.ok) throw new Error(cleanData.error || '读取清洗文本失败');
+    rawEditor.value = rawData.markdown || '';
+    cleanEditor.value = cleanData.markdown || '';
+    previewFrame.src = `/api/jobs/${jobId}/preview`;
+    rawMdBtn.hidden = false;
+    cleanMdBtn.hidden = false;
+    rawMdBtn.href = `/api/jobs/${jobId}/download/raw_md`;
+    cleanMdBtn.href = `/api/jobs/${jobId}/download/clean_md`;
+    if (qsData.questions && qsData.questions.length) {
+      renderQuestions(qsData.questions);
+    } else {
+      renderQuestions([]);
+    }
+    renderCompareCards();
+    loadCompareImages(jobId).catch(err => console.warn('原图对照加载失败：', err));
     previewSection.classList.add('show');
+    switchTab('cards');
   }
 
   async function pollJob(jobId) {
@@ -452,6 +736,7 @@
         mdBtn.hidden = false;
         docxBtn.href = `/api/jobs/${jobId}/download/docx`;
         mdBtn.href = `/api/jobs/${jobId}/download/md`;
+        renderWarnings(data.warnings);
         await loadPreview(jobId);
       } else if (data.status === 'error') {
         clearInterval(polling);
@@ -514,9 +799,65 @@
     }
   });
 
+
+  function updateRegenerateButton() {
+    const confirmCheckboxes = document.querySelectorAll('.question-confirm');
+    const total = confirmCheckboxes.length;
+    const confirmed = Array.from(confirmCheckboxes).filter(cb => cb.checked).length;
+    const statusLabel = document.getElementById('confirmStatus');
+    if (statusLabel) {
+      statusLabel.textContent = total > 0 ? `（${confirmed}/${total} 题已确认）` : '';
+    }
+    if (total === 0) {
+      regenerateBtn.disabled = true;
+      regenerateBtn.textContent = '生成正式 DOCX（需逐题确认）';
+      return;
+    }
+    const allConfirmed = confirmed === total;
+    if (allConfirmed) {
+      regenerateBtn.disabled = false;
+      regenerateBtn.textContent = '生成正式 DOCX';
+      regenerateBtn.style.background = '#16845b';
+    } else {
+      regenerateBtn.disabled = true;
+      regenerateBtn.textContent = `生成正式 DOCX（${confirmed}/${total} 题已确认）`;
+      regenerateBtn.style.background = '';
+    }
+  }
+
+  draftBtn.addEventListener('click', async () => {
+    if (!currentJobId) return;
+    const markdown = rebuildMarkdownFromCards().trim();
+    if (!markdown) {
+      showStatus('校对文本不能为空。', 100, 'error');
+      return;
+    }
+    draftBtn.disabled = true;
+    showStatus('正在生成草稿 DOCX……', 96);
+    try {
+      const response = await fetch('/api/jobs/' + currentJobId + '/regenerate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ markdown: markdown, draft: true })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || '重新生成失败');
+      const stamp = Date.now();
+      docxBtn.href = '/api/jobs/' + currentJobId + '/download/docx?t=' + stamp;
+      mdBtn.href = '/api/jobs/' + currentJobId + '/download/md?t=' + stamp;
+      previewFrame.src = '/api/jobs/' + currentJobId + '/preview?nocache=' + stamp;
+      showStatus('草稿已生成（可能包含未校对内容）。', 100, 'success-text');
+    } catch (error) {
+      showStatus(error.message || '重新生成失败', 100, 'error');
+    } finally {
+      draftBtn.disabled = false;
+    }
+  });
+
   regenerateBtn.addEventListener('click', async () => {
     if (!currentJobId) return;
-    if (!markdownEditor.value.trim()) {
+    const markdown = rebuildMarkdownFromCards().trim();
+    if (!markdown) {
       showStatus('校对文本不能为空。', 100, 'error');
       return;
     }
@@ -526,14 +867,19 @@
       const response = await fetch(`/api/jobs/${currentJobId}/regenerate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ markdown: markdownEditor.value })
+        body: JSON.stringify({ markdown })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || '重新生成失败');
       const stamp = Date.now();
       docxBtn.href = `/api/jobs/${currentJobId}/download/docx?t=${stamp}`;
       mdBtn.href = `/api/jobs/${currentJobId}/download/md?t=${stamp}`;
-      showStatus(data.message || '已重新生成 DOCX。', 100, 'success-text');
+      previewFrame.src = `/api/jobs/${currentJobId}/preview?nocache=${stamp}`;
+      if (data.docx_info && data.docx_info.has_raw_latex) {
+        showStatus('已重新生成，但 DOCX 中仍存在未转换的 LaTeX 命令，请检查公式。', 100, 'error');
+      } else {
+        showStatus(data.message || '已重新生成 DOCX。', 100, 'success-text');
+      }
     } catch (error) {
       showStatus(error.message || '重新生成失败', 100, 'error');
     } finally {
@@ -542,16 +888,225 @@
   });
 
   copyBtn.addEventListener('click', async () => {
+    const text = rebuildMarkdownFromCards();
     try {
-      await navigator.clipboard.writeText(markdownEditor.value);
+      await navigator.clipboard.writeText(text);
       const original = copyBtn.textContent;
       copyBtn.textContent = '已复制';
       setTimeout(() => { copyBtn.textContent = original; }, 1200);
     } catch (_) {
-      markdownEditor.select();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
       document.execCommand('copy');
+      document.body.removeChild(ta);
     }
   });
+
+  async function copyToClipboard(button, text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      const original = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(() => { button.textContent = original; }, 1200);
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+  }
+
+  copyRawBtn.addEventListener('click', () => copyToClipboard(copyRawBtn, rawEditor.value));
+  copyCleanBtn.addEventListener('click', () => copyToClipboard(copyCleanBtn, cleanEditor.value));
+
+  // ===== 原图对照与公式编辑 =====
+  const compareImage = document.getElementById('compareImage');
+  const imageViewport = document.getElementById('imageViewport');
+  const compareCardsContainer = document.getElementById('compareCardsContainer');
+  const zoomInBtn = document.getElementById('zoomInBtn');
+  const zoomOutBtn = document.getElementById('zoomOutBtn');
+  const zoomResetBtn = document.getElementById('zoomResetBtn');
+  const zoomLabel = document.getElementById('zoomLabel');
+  const prevPageBtn = document.getElementById('prevPageBtn');
+  const nextPageBtn = document.getElementById('nextPageBtn');
+  const pageLabel = document.getElementById('pageLabel');
+  const formulaModal = document.getElementById('formulaModal');
+  const formulaSource = document.getElementById('formulaSource');
+  const formulaDisplay = document.getElementById('formulaDisplay');
+  const formulaPreview = document.getElementById('formulaPreview');
+  const renderFormulaBtn = document.getElementById('renderFormulaBtn');
+  const saveFormulaBtn = document.getElementById('saveFormulaBtn');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+  const cancelFormulaBtn = document.getElementById('cancelFormulaBtn');
+
+  let compareState = {
+    pageImages: [],
+    currentPage: 0,
+    zoom: 1,
+    panning: false,
+    panX: 0,
+    panY: 0,
+    lastMouseX: 0,
+    lastMouseY: 0,
+    formulaTarget: null,
+  };
+
+  function renderFormulaBadges(text) {
+    return escapeHtml(text).replace(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g, m => {
+      const display = m.startsWith('$$');
+      const latex = m.replace(/^\$\$|\$\$$|^\$|\$$/g, '').trim();
+      return `<span class="formula-badge" data-latex="${escapeHtml(latex)}" data-display="${display}">公式</span>`;
+    });
+  }
+
+  function renderCompareCards() {
+    compareCardsContainer.innerHTML = '';
+    if (!currentQuestions.length) {
+      compareCardsContainer.innerHTML = '<p class="preview-note">未识别到结构化题目。</p>';
+      return;
+    }
+    currentQuestions.forEach((q, idx) => {
+      const stem = stemBlocksToMarkdown(q.stem_blocks).trim();
+      const card = document.createElement('div');
+      card.className = 'question-card';
+      card.dataset.index = idx;
+      let optionsHtml = '';
+      if (q.options && q.options.length) {
+        optionsHtml = `<div class="options-grid">${q.options.map(o => `
+          <div class="option-row">
+            <span>${escapeHtml(o.label)}</span>
+            <div style="flex:1;font-size:14px;line-height:1.6;">${renderFormulaBadges(o.content)}</div>
+          </div>
+        `).join('')}</div>`;
+      }
+      card.innerHTML = `
+        <h4>第 ${escapeHtml(String(q.number))} 题</h4>
+        <div class="field">
+          <label>题干</label>
+          <div style="font-size:14px;line-height:1.6;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;">${renderFormulaBadges(stem)}</div>
+        </div>
+        <div class="field">
+          <label>选项</label>
+          ${optionsHtml}
+        </div>
+      `;
+      compareCardsContainer.appendChild(card);
+    });
+    compareCardsContainer.querySelectorAll('.formula-badge').forEach(badge => {
+      badge.addEventListener('click', () => openFormulaModal(badge));
+    });
+  }
+
+  async function loadCompareImages(jobId) {
+    const res = await fetch(`/api/jobs/${jobId}/images`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '读取原图列表失败');
+    compareState.pageImages = data.page_images || [];
+    compareState.currentPage = 0;
+    updateComparePage();
+  }
+
+  function updateComparePage() {
+    if (!compareState.pageImages.length) {
+      compareImage.src = '';
+      pageLabel.textContent = '0 / 0';
+      return;
+    }
+    compareImage.src = `/api/jobs/${currentJobId}/image/${compareState.currentPage}`;
+    pageLabel.textContent = `${compareState.currentPage + 1} / ${compareState.pageImages.length}`;
+    prevPageBtn.disabled = compareState.currentPage === 0;
+    nextPageBtn.disabled = compareState.currentPage >= compareState.pageImages.length - 1;
+  }
+
+  function updateImageTransform() {
+    compareImage.style.transform = `translate(${compareState.panX}px, ${compareState.panY}px) scale(${compareState.zoom})`;
+    zoomLabel.textContent = `${Math.round(compareState.zoom * 100)}%`;
+  }
+
+  zoomInBtn.addEventListener('click', () => { compareState.zoom = Math.min(compareState.zoom * 1.2, 5); updateImageTransform(); });
+  zoomOutBtn.addEventListener('click', () => { compareState.zoom = Math.max(compareState.zoom / 1.2, 0.3); updateImageTransform(); });
+  zoomResetBtn.addEventListener('click', () => { compareState.zoom = 1; compareState.panX = 0; compareState.panY = 0; updateImageTransform(); });
+  prevPageBtn.addEventListener('click', () => { if (compareState.currentPage > 0) { compareState.currentPage--; updateComparePage(); } });
+  nextPageBtn.addEventListener('click', () => { if (compareState.currentPage < compareState.pageImages.length - 1) { compareState.currentPage++; updateComparePage(); } });
+
+  imageViewport.addEventListener('mousedown', e => {
+    compareState.panning = true;
+    compareState.lastMouseX = e.clientX;
+    compareState.lastMouseY = e.clientY;
+    compareImage.classList.add('grabbing');
+  });
+  window.addEventListener('mousemove', e => {
+    if (!compareState.panning) return;
+    const dx = e.clientX - compareState.lastMouseX;
+    const dy = e.clientY - compareState.lastMouseY;
+    compareState.panX += dx;
+    compareState.panY += dy;
+    compareState.lastMouseX = e.clientX;
+    compareState.lastMouseY = e.clientY;
+    updateImageTransform();
+  });
+  window.addEventListener('mouseup', () => { compareState.panning = false; compareImage.classList.remove('grabbing'); });
+  imageViewport.addEventListener('wheel', e => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    compareState.zoom = Math.max(0.3, Math.min(5, compareState.zoom * delta));
+    updateImageTransform();
+  });
+
+  function openFormulaModal(badge) {
+    compareState.formulaTarget = badge;
+    formulaSource.value = badge.dataset.latex;
+    formulaDisplay.checked = badge.dataset.display === 'true';
+    formulaPreview.innerHTML = '点击“渲染预览”查看效果';
+    formulaModal.classList.add('show');
+  }
+  function closeFormulaModal() { formulaModal.classList.remove('show'); compareState.formulaTarget = null; }
+
+  renderFormulaBtn.addEventListener('click', async () => {
+    try {
+      const res = await fetch('/api/preview_math', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ latex: formulaSource.value, display: formulaDisplay.checked }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '渲染失败');
+      formulaPreview.innerHTML = data.html || '(空)';
+    } catch (err) {
+      formulaPreview.textContent = '渲染失败：' + err.message;
+    }
+  });
+
+  saveFormulaBtn.addEventListener('click', () => {
+    if (!compareState.formulaTarget) return;
+    const newLatex = formulaSource.value.trim();
+    const display = formulaDisplay.checked;
+    const delim = display ? '$$' : '$';
+    const marker = `${delim}${newLatex}${delim}`;
+    compareState.formulaTarget.textContent = '公式';
+    compareState.formulaTarget.dataset.latex = newLatex;
+    compareState.formulaTarget.dataset.display = display;
+    // 同步更新对应 textarea：优先找“题目卡片校对”标签页中的编辑器
+    const compareCard = compareState.formulaTarget.closest('.question-card');
+    const idx = Number(compareCard.dataset.index);
+    const editCard = questionsContainer.querySelector(`.question-card[data-index="${idx}"]`);
+    const oldText = editCard
+      ? editCard.querySelector('.stem-editor, .option-row textarea')
+      : compareCard.querySelector('.stem-editor, .option-row textarea');
+    if (oldText) {
+      const pattern = display ? /\$\$[\s\S]*?\$\$/ : /\$[^$\n]+?\$/;
+      oldText.value = oldText.value.replace(pattern, marker);
+    }
+    closeFormulaModal();
+  });
+
+  closeModalBtn.addEventListener('click', closeFormulaModal);
+  cancelFormulaBtn.addEventListener('click', closeFormulaModal);
+  formulaModal.addEventListener('click', e => { if (e.target === formulaModal) closeFormulaModal(); });
 </script>
 </body>
 </html>
