@@ -95,7 +95,7 @@ echo Keep this window open. Press Ctrl+C to stop the app.
 echo The first OCR job downloads open-source models (about 400 MB) and may take a while.
 echo Models are stored in %%APPDATA%%\pix2text and are downloaded only once.
 echo.
-".venv\Scripts\python.exe" "app.py"
+".venv\Scripts\python.exe" "launcher.py"
 if errorlevel 1 goto failed
 exit /b 0
 

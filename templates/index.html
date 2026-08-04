@@ -202,6 +202,25 @@
       <strong>第一次使用：</strong>程序会自动安装 Pix2Text 和 Pandoc，并在首次识别时下载开源模型，可能需要较长时间和数 GB 磁盘空间。以后再次使用不收费，图片也不会上传到第三方识别服务。
     </div>
 
+    <div class="info" id="serviceStatusBox">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span id="serviceStatusText">正在检测本地识别服务……</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="button ghost" id="recheckServiceBtn" type="button" style="min-height:32px;padding:0 12px;font-size:13px;">重新检测</button>
+          <button class="button ghost" id="serviceSettingsBtn" type="button" style="min-height:32px;padding:0 12px;font-size:13px;">本地服务设置</button>
+        </div>
+      </div>
+      <div id="serviceSettingsPanel" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--info-line);">
+        <label style="font-size:13px;font-weight:700;display:block;margin-bottom:6px;">本地服务地址</label>
+        <input type="text" id="apiBaseUrlInput" value="http://127.0.0.1:8765" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box;">
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="button secondary" id="saveApiBaseUrlBtn" type="button" style="min-height:32px;padding:0 14px;font-size:13px;">保存并重新检测</button>
+          <button class="button ghost" id="resetApiBaseUrlBtn" type="button" style="min-height:32px;padding:0 14px;font-size:13px;">恢复默认</button>
+        </div>
+        <p class="hint" style="margin-top:8px;margin-bottom:0;">普通用户无需修改。仅在本地服务未使用默认端口 8765 时才需要调整。</p>
+      </div>
+    </div>
+
     <section class="card">
       <div class="section">
         <div class="section-title">
@@ -418,6 +437,88 @@
   const errorTrace = document.getElementById('errorTrace');
   const repairBtn = document.getElementById('repairBtn');
   const modelStatus = document.getElementById('modelStatus');
+  const serviceStatusBox = document.getElementById('serviceStatusBox');
+  const serviceStatusText = document.getElementById('serviceStatusText');
+  const recheckServiceBtn = document.getElementById('recheckServiceBtn');
+  const serviceSettingsBtn = document.getElementById('serviceSettingsBtn');
+  const serviceSettingsPanel = document.getElementById('serviceSettingsPanel');
+  const apiBaseUrlInput = document.getElementById('apiBaseUrlInput');
+  const saveApiBaseUrlBtn = document.getElementById('saveApiBaseUrlBtn');
+  const resetApiBaseUrlBtn = document.getElementById('resetApiBaseUrlBtn');
+
+  // -------------------------------------------------------------------------
+  // 本地服务 API 配置（可覆盖）
+  // -------------------------------------------------------------------------
+  const DEFAULT_API_ORIGIN = 'http://127.0.0.1:8765';
+  const API_BASE_URL = (() => {
+    try {
+      return (window.OCR_APP_CONFIG && window.OCR_APP_CONFIG.apiBaseUrl) ||
+             localStorage.getItem('ocr_api_base_url') ||
+             DEFAULT_API_ORIGIN;
+    } catch (_) {
+      return DEFAULT_API_ORIGIN;
+    }
+  })();
+
+  const API_URLS = {
+    health: `${API_BASE_URL}/api/health`,
+    modelStatus: `${API_BASE_URL}/api/models/status`,
+    repairModels: `${API_BASE_URL}/api/maintenance/repair-models`,
+    jobs: `${API_BASE_URL}/api/jobs`,
+    previewMath: `${API_BASE_URL}/api/preview_math`,
+    job: (jobId) => `${API_BASE_URL}/api/jobs/${jobId}`,
+    jobTextRaw: (jobId) => `${API_BASE_URL}/api/jobs/${jobId}/text/raw`,
+    jobTextClean: (jobId) => `${API_BASE_URL}/api/jobs/${jobId}/text/clean`,
+    jobQuestions: (jobId) => `${API_BASE_URL}/api/jobs/${jobId}/questions`,
+    jobPreview: (jobId) => `${API_BASE_URL}/api/jobs/${jobId}/preview`,
+    jobImages: (jobId) => `${API_BASE_URL}/api/jobs/${jobId}/images`,
+    jobImage: (jobId, pageIndex) => `${API_BASE_URL}/api/jobs/${jobId}/image/${pageIndex}`,
+    jobRegenerate: (jobId) => `${API_BASE_URL}/api/jobs/${jobId}/regenerate`,
+    jobDownload: (jobId, fmt) => `${API_BASE_URL}/api/jobs/${jobId}/download/${fmt}`,
+  };
+
+  function saveApiBaseUrl(url) {
+    try {
+      if (url && url.trim()) {
+        localStorage.setItem('ocr_api_base_url', url.trim());
+      } else {
+        localStorage.removeItem('ocr_api_base_url');
+      }
+    } catch (_) { /* 忽略 */ }
+  }
+
+  async function safeFetch(url, options = {}) {
+    let response;
+    try {
+      response = await fetch(url, options);
+    } catch (networkError) {
+      throw new Error('本地识别服务未启动，请检查黑色启动窗口。');
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error('本地服务版本不匹配，未找到识别接口。');
+      }
+      let errMsg = `请求失败（${response.status}）`;
+      try {
+        const errData = await response.clone().json();
+        errMsg = errData.error || errMsg;
+      } catch (_) { /* 非 JSON 错误体 */ }
+      throw new Error(errMsg);
+    }
+
+    if (!contentType.includes('application/json')) {
+      throw new Error('请求到了错误的服务器地址，本地识别接口未连接。');
+    }
+
+    try {
+      return await response.json();
+    } catch (parseError) {
+      throw new Error('请求到了错误的服务器地址，本地识别接口未连接。');
+    }
+  }
 
   let files = [];
   let polling = null;
@@ -426,6 +527,62 @@
   let currentQuestions = [];
   let currentWarnings = [];
   let isGeneratingFormal = false;
+  let serviceConnected = false;
+
+  function setServiceConnected(connected, message) {
+    serviceConnected = connected;
+    startBtn.disabled = !connected;
+    if (connected) {
+      serviceStatusBox.style.borderColor = '#a3e6c9';
+      serviceStatusBox.style.background = '#f0f9f4';
+      serviceStatusText.innerHTML = '<strong style="color:#16845b;">✓ 本地识别服务已连接</strong>' +
+        '<span style="color:#667085;margin-left:8px;">' + escapeHtml(API_BASE_URL) + '</span>';
+    } else {
+      serviceStatusBox.style.borderColor = '#f0c9c9';
+      serviceStatusBox.style.background = '#fdf6f6';
+      serviceStatusText.innerHTML = '<strong style="color:#c53b3b;">✗ ' + escapeHtml(message || '本地识别服务未启动，请重新启动工具') + '</strong>' +
+        '<span style="color:#667085;margin-left:8px;">' + escapeHtml(API_BASE_URL) + '</span>';
+    }
+  }
+
+  async function checkHealth() {
+    try {
+      setServiceConnected(false, '正在连接本地识别服务……');
+      const data = await safeFetch(API_URLS.health);
+      if (data && data.success && data.service === 'local-ocr' && data.status === 'ok') {
+        setServiceConnected(true);
+        return true;
+      }
+      throw new Error('本地服务版本不匹配，健康检查响应异常。');
+    } catch (err) {
+      setServiceConnected(false, err.message);
+      return false;
+    }
+  }
+
+  function toggleServiceSettings() {
+    const shown = serviceSettingsPanel.style.display !== 'none';
+    serviceSettingsPanel.style.display = shown ? 'none' : 'block';
+    apiBaseUrlInput.value = API_BASE_URL;
+  }
+
+  serviceSettingsBtn.addEventListener('click', toggleServiceSettings);
+  recheckServiceBtn.addEventListener('click', checkHealth);
+
+  saveApiBaseUrlBtn.addEventListener('click', () => {
+    const url = apiBaseUrlInput.value.trim();
+    if (!url) {
+      saveApiBaseUrl(DEFAULT_API_ORIGIN);
+    } else {
+      saveApiBaseUrl(url);
+    }
+    // 重新加载页面以应用新的 API_BASE_URL（简单可靠）
+    window.location.reload();
+  });
+
+  resetApiBaseUrlBtn.addEventListener('click', () => {
+    apiBaseUrlInput.value = DEFAULT_API_ORIGIN;
+  });
 
   function getConfirmStorageKey(jobId) {
     return jobId ? `formula_ocr_confirmed:${jobId}` : null;
@@ -523,12 +680,11 @@
 
   async function loadModelStatus() {
     try {
-      const response = await fetch('/api/models/status');
-      const data = await response.json();
-      if (!response.ok || !data.models) return;
+      const data = await safeFetch(API_URLS.modelStatus);
+      if (!data || !data.models) return;
       const bad = data.models.filter(m => m.status !== 'ok');
       if (!bad.length) {
-        modelStatus.innerHTML = '<b>✓</b> 本地模型已就绪（6/6），识别不会重复下载。';
+        modelStatus.innerHTML = '<b>✓</b> 本地模型已就绪（' + data.models.length + '/' + data.models.length + '），识别不会重复下载。';
       } else {
         modelStatus.innerHTML = `<span class="bad">⚠</span> ${bad.length} 组模型未就绪（${bad.map(m => m.title).join('、')}），首次识别会自动下载，也可点击“修复模型”预先下载。`;
         repairBtn.hidden = false;
@@ -539,24 +695,30 @@
       }
     } catch (_) { /* 状态检查失败不影响主流程 */ }
   }
-  loadModelStatus();
+
+  // 页面加载时先检查健康状态，再加载模型状态
+  (async function initService() {
+    const healthy = await checkHealth();
+    if (healthy) {
+      loadModelStatus();
+    }
+  })();
 
   // 页面加载时尝试恢复上次的识别结果（刷新后保留状态）
   (async function restoreLastJob() {
     const lastJobId = loadCurrentJobId();
     if (!lastJobId) return;
     try {
-      const response = await fetch(`/api/jobs/${lastJobId}`);
-      const data = await response.json();
-      if (!response.ok || data.status !== 'completed') {
+      const data = await safeFetch(API_URLS.job(lastJobId));
+      if (!data || data.status !== 'completed') {
         clearCurrentJobId();
         return;
       }
       currentJobId = lastJobId;
       docxBtn.hidden = false;
       mdBtn.hidden = false;
-      docxBtn.href = `/api/jobs/${lastJobId}/download/docx`;
-      mdBtn.href = `/api/jobs/${lastJobId}/download/md`;
+      docxBtn.href = API_URLS.jobDownload(lastJobId, 'docx');
+      mdBtn.href = API_URLS.jobDownload(lastJobId, 'md');
       renderWarnings(data.warnings);
       await loadPreview(lastJobId);
       showStatus('已恢复上次识别结果', 100, 'success-text');
@@ -838,23 +1000,18 @@ function switchTab(name) {
   });
 
   async function loadPreview(jobId) {
-    const [rawRes, cleanRes, qsRes] = await Promise.all([
-      fetch(`/api/jobs/${jobId}/text/raw`),
-      fetch(`/api/jobs/${jobId}/text/clean`),
-      fetch(`/api/jobs/${jobId}/questions`),
+    const [rawData, cleanData, qsData] = await Promise.all([
+      safeFetch(API_URLS.jobTextRaw(jobId)),
+      safeFetch(API_URLS.jobTextClean(jobId)),
+      safeFetch(API_URLS.jobQuestions(jobId)),
     ]);
-    const rawData = await rawRes.json();
-    const cleanData = await cleanRes.json();
-    const qsData = await qsRes.json();
-    if (!rawRes.ok) throw new Error(rawData.error || '读取原始文本失败');
-    if (!cleanRes.ok) throw new Error(cleanData.error || '读取清洗文本失败');
     rawEditor.value = rawData.markdown || '';
     cleanEditor.value = cleanData.markdown || '';
-    previewFrame.src = `/api/jobs/${jobId}/preview`;
+    previewFrame.src = API_URLS.jobPreview(jobId);
     rawMdBtn.hidden = false;
     cleanMdBtn.hidden = false;
-    rawMdBtn.href = `/api/jobs/${jobId}/download/raw_md`;
-    cleanMdBtn.href = `/api/jobs/${jobId}/download/clean_md`;
+    rawMdBtn.href = API_URLS.jobDownload(jobId, 'raw_md');
+    cleanMdBtn.href = API_URLS.jobDownload(jobId, 'clean_md');
     if (qsData.questions && qsData.questions.length) {
       renderQuestions(qsData.questions);
     } else {
@@ -868,9 +1025,7 @@ function switchTab(name) {
 
   async function pollJob(jobId) {
     try {
-      const response = await fetch(`/api/jobs/${jobId}`);
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || '查询任务失败');
+      const data = await safeFetch(API_URLS.job(jobId));
       const type = data.status === 'error' ? 'error' : data.status === 'completed' ? 'success-text' : '';
       showStatus(data.message || data.status, data.progress || 0, type);
       if (data.status === 'completed') {
@@ -888,8 +1043,8 @@ function switchTab(name) {
         saveCurrentJobId(jobId);
         docxBtn.hidden = false;
         mdBtn.hidden = false;
-        docxBtn.href = `/api/jobs/${jobId}/download/docx`;
-        mdBtn.href = `/api/jobs/${jobId}/download/md`;
+        docxBtn.href = API_URLS.jobDownload(jobId, 'docx');
+        mdBtn.href = API_URLS.jobDownload(jobId, 'md');
         renderWarnings(data.warnings);
         await loadPreview(jobId);
       } else if (data.status === 'error') {
@@ -914,9 +1069,7 @@ function switchTab(name) {
     jobStartedAt = Date.now();
     showStatus('正在创建模型修复任务……', 2);
     try {
-      const response = await fetch('/api/maintenance/repair-models', { method: 'POST' });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || '创建修复任务失败');
+      const data = await safeFetch(API_URLS.repairModels, { method: 'POST' });
       showStatus('正在修复模型：检查并重新下载损坏的模型……', 5);
       await pollJob(data.job_id);
       if (!polling) polling = setInterval(() => pollJob(data.job_id), 1600);
@@ -929,6 +1082,10 @@ function switchTab(name) {
 
   startBtn.addEventListener('click', async () => {
     resetResults();
+    if (!serviceConnected) {
+      showStatus('本地识别服务未连接，请先启动本地服务。', 0, 'error');
+      return;
+    }
     if (!files.length) {
       showStatus('请先选择图片或 PDF。', 0, 'error');
       return;
@@ -942,9 +1099,7 @@ function switchTab(name) {
     jobStartedAt = Date.now();
     showStatus('正在检查运行环境……', 1);
     try {
-      const response = await fetch('/api/jobs', { method: 'POST', body: form });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || '创建任务失败');
+      const data = await safeFetch(API_URLS.jobs, { method: 'POST', body: form });
       await pollJob(data.job_id);
       if (!polling) polling = setInterval(() => pollJob(data.job_id), 1600);
     } catch (error) {
@@ -1005,17 +1160,15 @@ function switchTab(name) {
     draftBtn.disabled = true;
     showStatus('正在生成草稿 DOCX……', 96);
     try {
-      const response = await fetch('/api/jobs/' + currentJobId + '/regenerate', {
+      const data = await safeFetch(API_URLS.jobRegenerate(currentJobId), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ markdown: markdown, draft: true })
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || '重新生成失败');
       const stamp = Date.now();
-      docxBtn.href = '/api/jobs/' + currentJobId + '/download/docx?t=' + stamp;
-      mdBtn.href = '/api/jobs/' + currentJobId + '/download/md?t=' + stamp;
-      previewFrame.src = '/api/jobs/' + currentJobId + '/preview?nocache=' + stamp;
+      docxBtn.href = API_URLS.jobDownload(currentJobId, 'docx') + '?t=' + stamp;
+      mdBtn.href = API_URLS.jobDownload(currentJobId, 'md') + '?t=' + stamp;
+      previewFrame.src = API_URLS.jobPreview(currentJobId) + '?nocache=' + stamp;
       showStatus('草稿已生成（可能包含未校对内容）。', 100, 'success-text');
     } catch (error) {
       showStatus(error.message || '重新生成失败', 100, 'error');
@@ -1047,17 +1200,15 @@ function switchTab(name) {
     regenerateBtn.disabled = true;
     showStatus('正在生成 DOCX……', 96);
     try {
-      const response = await fetch(`/api/jobs/${currentJobId}/regenerate`, {
+      const data = await safeFetch(API_URLS.jobRegenerate(currentJobId), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ markdown })
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || '重新生成失败');
       const stamp = Date.now();
-      docxBtn.href = `/api/jobs/${currentJobId}/download/docx?t=${stamp}`;
-      mdBtn.href = `/api/jobs/${currentJobId}/download/md?t=${stamp}`;
-      previewFrame.src = `/api/jobs/${currentJobId}/preview?nocache=${stamp}`;
+      docxBtn.href = API_URLS.jobDownload(currentJobId, 'docx') + '?t=' + stamp;
+      mdBtn.href = API_URLS.jobDownload(currentJobId, 'md') + '?t=' + stamp;
+      previewFrame.src = API_URLS.jobPreview(currentJobId) + '?nocache=' + stamp;
       // 自动触发下载
       try {
         const downloadRes = await fetch(docxBtn.href);
@@ -1217,9 +1368,7 @@ function switchTab(name) {
   }
 
   async function loadCompareImages(jobId) {
-    const res = await fetch(`/api/jobs/${jobId}/images`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || '读取原图列表失败');
+    const data = await safeFetch(API_URLS.jobImages(jobId));
     compareState.pageImages = data.page_images || [];
     compareState.currentPage = 0;
     updateComparePage();
@@ -1231,7 +1380,7 @@ function switchTab(name) {
       pageLabel.textContent = '0 / 0';
       return;
     }
-    compareImage.src = `/api/jobs/${currentJobId}/image/${compareState.currentPage}`;
+    compareImage.src = API_URLS.jobImage(currentJobId, compareState.currentPage);
     pageLabel.textContent = `${compareState.currentPage + 1} / ${compareState.pageImages.length}`;
     prevPageBtn.disabled = compareState.currentPage === 0;
     nextPageBtn.disabled = compareState.currentPage >= compareState.pageImages.length - 1;
@@ -1283,13 +1432,11 @@ function switchTab(name) {
 
   renderFormulaBtn.addEventListener('click', async () => {
     try {
-      const res = await fetch('/api/preview_math', {
+      const data = await safeFetch(API_URLS.previewMath, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ latex: formulaSource.value, display: formulaDisplay.checked }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || '渲染失败');
       formulaPreview.innerHTML = data.html || '(空)';
     } catch (err) {
       formulaPreview.textContent = '渲染失败：' + err.message;

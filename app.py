@@ -208,6 +208,45 @@ def _classify_error(text: str) -> dict[str, Any]:
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = MAX_TOTAL_BYTES
 
+# ---------------------------------------------------------------------------
+# CORS：允许线上页面和本地调试来源访问本地 OCR 服务
+# ---------------------------------------------------------------------------
+ALLOWED_ORIGINS = {
+    "https://xiao.classai.icu",
+    "http://localhost",
+    "http://127.0.0.1",
+}
+ALLOWED_METHODS = "GET, POST, DELETE, OPTIONS"
+ALLOWED_HEADERS = "Content-Type, Authorization, X-Requested-With, Accept"
+
+
+@app.after_request
+def _add_cors_headers(response):
+    """为跨域请求添加白名单 CORS 响应头。"""
+    origin = request.headers.get("Origin")
+    if origin and origin in ALLOWED_ORIGINS:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Methods"] = ALLOWED_METHODS
+        response.headers["Access-Control-Allow-Headers"] = ALLOWED_HEADERS
+        response.headers["Vary"] = "Origin"
+    return response
+
+
+@app.route("/api/<path:_path>", methods=["OPTIONS"])
+@app.route("/api/<path:_path>/<path:_rest>", methods=["OPTIONS"])
+def _api_preflight(_path=None, _rest=None):
+    """统一处理 API 预检请求。"""
+    response = app.make_response("")
+    response.status_code = 204
+    origin = request.headers.get("Origin")
+    if origin and origin in ALLOWED_ORIGINS:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Methods"] = ALLOWED_METHODS
+        response.headers["Access-Control-Allow-Headers"] = ALLOWED_HEADERS
+        response.headers["Vary"] = "Origin"
+    return response
+
+
 _jobs: dict[str, dict[str, Any]] = {}
 _jobs_lock = threading.Lock()
 
@@ -2523,7 +2562,9 @@ def index():
 def health():
     return jsonify(
         {
-            "ok": True,
+            "success": True,
+            "service": "local-ocr",
+            "status": "ok",
             "python": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
             "test_mode": os.getenv("FORMULA_OCR_TEST_MODE") == "1",
         }
@@ -2533,9 +2574,11 @@ def health():
 @app.get("/api/models/status")
 def models_status():
     try:
-        return jsonify({"models": model_manager.check_all()})
+        models = model_manager.check_all()
+        ready = all(m.get("status") == "ok" for m in models)
+        return jsonify({"success": True, "ready": ready, "models": models})
     except Exception as exc:  # noqa: BLE001
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"success": False, "ready": False, "error": str(exc)}), 500
 
 
 def _run_repair_job(job_id: str) -> None:
@@ -2596,7 +2639,7 @@ def repair_models():
     worker = threading.Thread(target=_run_repair_job, args=(job_id,),
                               daemon=True, name=f"repair-{job_id[-8:]}")
     worker.start()
-    return jsonify({"job_id": job_id}), 202
+    return jsonify({"success": True, "job_id": job_id}), 202
 
 
 @app.post("/api/jobs")
@@ -2646,7 +2689,7 @@ def create_job():
         name=f"ocr-{job_id[:8]}",
     )
     worker.start()
-    return jsonify({"job_id": job_id}), 202
+    return jsonify({"success": True, "job_id": job_id}), 202
 
 
 def _result_text(job_id: str, field: str) -> tuple[Any, int]:
@@ -2820,6 +2863,13 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     _cleanup_old_results()
+    service_url = f"http://{args.host}:{args.port}"
+    print("=" * 50)
+    print("本地 OCR 服务已启动")
+    print(f"服务地址：{service_url}")
+    print(f"健康检查：{service_url}/api/health")
+    print("=" * 50)
+    print("提示：请勿关闭本窗口，关闭后识别服务将停止。")
     if not args.no_browser:
-        threading.Timer(1.2, lambda: webbrowser.open(f"http://{args.host}:{args.port}")).start()
+        threading.Timer(1.2, lambda: webbrowser.open(service_url)).start()
     app.run(host=args.host, port=args.port, debug=False, threaded=True)
