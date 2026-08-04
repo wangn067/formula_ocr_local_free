@@ -1,0 +1,83 @@
+[
+  {
+    "number": 13,
+    "stem_blocks": [
+      {
+        "type": "inline_math",
+        "content": "A=\\{x | x=3 k\\}"
+      },
+      {
+        "type": "text",
+        "content": "已知集合"
+      },
+      {
+        "type": "inline_math",
+        "content": "A \\subseteq B"
+      },
+      {
+        "type": "inline_math",
+        "content": "B \\subseteq A"
+      },
+      {
+        "type": "inline_math",
+        "content": "A \\notin B"
+      },
+      {
+        "type": "inline_math",
+        "content": "{B}=\\{{y} | {y}={6} {m}+{5} , {m} \\in{\\mathbb{N}} \\}"
+      }
+    ],
+    "options": [
+      {
+        "label": "A",
+        "content": "A = B"
+      }
+    ],
+    "options_same_line": true,
+    "warnings": [
+      "选项不全，缺少：{'D', 'C', 'B'}"
+    ],
+    "needs_review": false
+  },
+  {
+    "number": 14,
+    "stem_blocks": [
+      {
+        "type": "inline_math",
+        "content": "\\left \\{x \\mid dle| x={m}+{\\frac{1} {6}} , m \\in \\mathbb{Z} \\right \\} \\! , \\ B=\\left \\{x \\mid dle| x={\\frac{n} {2}}-{\\frac{1} {3}} , n \\in \\mathbb{Z} \\right \\} \\! ,"
+      },
+      {
+        "type": "text",
+        "content": "若集合A ="
+      },
+      {
+        "type": "text",
+        "content": "则集合A，B，C之间的关系是("
+      },
+      {
+        "type": "inline_math",
+        "content": "A \\subsetneq B=C"
+      }
+    ],
+    "options": [
+      {
+        "label": "A",
+        "content": "$A=B$"
+      },
+      {
+        "label": "C",
+        "content": "$\\, A \\not\\subseteq B \\not\\subseteq C \\qquad\\qquad"
+      },
+      {
+        "label": "D",
+        "content": "\\, B \\not equiv C \\not\\subseteq A$"
+      }
+    ],
+    "options_same_line": true,
+    "warnings": [
+      "选项不全，缺少：{'B'}",
+      "题干公式疑似包含 OCR 误识别符号：\\left \\{x \\mid dle| x={m}+{\\frac{1} {6}}"
+    ],
+    "needs_review": true
+  }
+]

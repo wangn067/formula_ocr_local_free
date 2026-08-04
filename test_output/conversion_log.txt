@@ -1,0 +1,23 @@
+=== 公式 OCR DOCX 转换日志 ===
+
+时间: 2026-08-02T22:37:55.739148
+Pandoc 版本: 3.9
+Pandoc 输入格式: markdown+tex_math_dollars+raw_tex+pipe_tables+fenced_divs
+
+中间文件:
+  原始 OCR Markdown: D:\wps云盘 缓存\431479451\WPS云盘\【00 学习】\软件开发\数学公式提取\formula_ocr_local_free\test_output\raw_ocr.md (761 bytes)
+  清洗后 Markdown: D:\wps云盘 缓存\431479451\WPS云盘\【00 学习】\软件开发\数学公式提取\formula_ocr_local_free\test_output\cleaned.md (613 bytes)
+  结构化 Markdown: D:\wps云盘 缓存\431479451\WPS云盘\【00 学习】\软件开发\数学公式提取\formula_ocr_local_free\test_output\structured.md (499 bytes)
+  生成 DOCX: D:\wps云盘 缓存\431479451\WPS云盘\【00 学习】\软件开发\数学公式提取\formula_ocr_local_free\test_output\result.docx (11407 bytes)
+  HTML 预览: D:\wps云盘 缓存\431479451\WPS云盘\【00 学习】\软件开发\数学公式提取\formula_ocr_local_free\test_output\preview.html (7457 bytes)
+
+DOCX 质量检查:
+  文件大小: 11407 bytes
+  包含 OMML: True
+  含原始 LaTeX: False
+  文本节点验证: 通过
+
+警告:
+  - 选项不全，缺少：{'D', 'C', 'B'}
+  - 选项不全，缺少：{'B'}
+  - 题干公式疑似包含 OCR 误识别符号：\left \{x \mid dle| x={m}+{\frac{1} {6}}

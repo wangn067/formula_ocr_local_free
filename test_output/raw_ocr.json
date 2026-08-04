@@ -1,0 +1,330 @@
+{
+  "page_count": 1,
+  "elements": [
+    {
+      "type": "text",
+      "text": "- 2,k ∈ N}，B = {yly = 6m + 5,m ∈ N}， 则集合A，B之间的关系是(",
+      "box": [
+        555,
+        51,
+        1386,
+        81
+      ],
+      "score": 0.9127648305892945,
+      "source": "rapidocr"
+    },
+    {
+      "type": "text",
+      "text": "B.A ≤ B",
+      "box": [
+        589,
+        114,
+        692,
+        141
+      ],
+      "score": 0.8646931605679649,
+      "source": "rapidocr"
+    },
+    {
+      "type": "text",
+      "text": "C.B ≤ A",
+      "box": [
+        953,
+        114,
+        1051,
+        140
+      ],
+      "score": 0.8411905595234462,
+      "source": "rapidocr"
+    },
+    {
+      "type": "text",
+      "text": "D.A  B",
+      "box": [
+        1330,
+        116,
+        1430,
+        139
+      ],
+      "score": 0.926967571179072,
+      "source": "rapidocr"
+    },
+    {
+      "type": "text",
+      "text": "13.已知集合",
+      "box": [
+        215,
+        49,
+        360,
+        81
+      ],
+      "score": 0.9997676866395133,
+      "source": "rapidocr"
+    },
+    {
+      "type": "text",
+      "text": "A.A = B",
+      "box": [
+        240,
+        115,
+        344,
+        138
+      ],
+      "score": 0.9942033461162022,
+      "source": "rapidocr"
+    },
+    {
+      "type": "inline_formula",
+      "text": "$\\vdash\\mathbf{2} , \\mathbf{k} \\in\\boldsymbol{N} \\}$",
+      "box": [
+        552,
+        40,
+        1460,
+        90
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "inline_formula",
+      "text": "${\\boldsymbol{B}}=\\{{\\boldsymbol{y}} | {\\boldsymbol{y}}={\\bf6} {\\boldsymbol{m}}+{\\bf5} , {\\boldsymbol{m}} \\in{\\boldsymbol{N}} \\}$",
+      "box": [
+        552,
+        40,
+        1460,
+        90
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "inline_formula",
+      "text": "$\\boldsymbol{B}$",
+      "box": [
+        552,
+        40,
+        1460,
+        90
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "inline_formula",
+      "text": "$B . A \\subseteq B$",
+      "box": [
+        523,
+        106,
+        1432,
+        112
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "inline_formula",
+      "text": "$c . B \\subseteq A$",
+      "box": [
+        523,
+        123,
+        1432,
+        128
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "inline_formula",
+      "text": "$D . A \\notin B$",
+      "box": [
+        523,
+        139,
+        1432,
+        145
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "inline_formula",
+      "text": "$\\mathbf{A}=\\{\\mathbf{x} | \\mathbf{x}=\\mathbf{3} \\mathbf{k}$",
+      "box": [
+        197,
+        34,
+        361,
+        142
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "inline_formula",
+      "text": "$\\boldsymbol{A}=\\boldsymbol{B}$",
+      "box": [
+        197,
+        34,
+        361,
+        142
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "text",
+      "text": "{xx=m+m∈2},B={x|x=-n∈z)},c={x|x=+p∈z},",
+      "box": [
+        370,
+        606,
+        1300,
+        670
+      ],
+      "score": 0.8069182842185623,
+      "source": "rapidocr"
+    },
+    {
+      "type": "text",
+      "text": "14.若集合A =",
+      "box": [
+        219,
+        620,
+        388,
+        648
+      ],
+      "score": 0.984098858303494,
+      "source": "rapidocr"
+    },
+    {
+      "type": "text",
+      "text": "则集合A，B，C之间的关系是(",
+      "box": [
+        243,
+        691,
+        609,
+        720
+      ],
+      "score": 0.9969553271929423,
+      "source": "rapidocr"
+    },
+    {
+      "type": "text",
+      "text": "= C",
+      "box": [
+        351,
+        756,
+        397,
+        780
+      ],
+      "score": 0.8687225381533304,
+      "source": "rapidocr"
+    },
+    {
+      "type": "text",
+      "text": "B.A ≤ B = C",
+      "box": [
+        533,
+        756,
+        687,
+        780
+      ],
+      "score": 0.8038644790649414,
+      "source": "rapidocr"
+    },
+    {
+      "type": "text",
+      "text": " ",
+      "box": [
+        1106,
+        755,
+        1237,
+        781
+      ],
+      "score": 0.5117985606193542,
+      "source": "rapidocr"
+    },
+    {
+      "type": "text",
+      "text": "=C",
+      "box": [
+        342,
+        741,
+        1251,
+        748
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "text",
+      "text": "C . $\\, A \\not\\subseteq B \\not\\subseteq C \\qquad\\qquad D . \\, B \\not equiv C \\not\\subseteq A$",
+      "box": [
+        342,
+        776,
+        1251,
+        783
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "text",
+      "text": "\\boldsymbol{A} . \\boldsymbol{A}=\\boldsymbol{B}",
+      "box": [
+        233,
+        747,
+        346,
+        787
+      ],
+      "score": 0.9910204410552979,
+      "source": "pix2text"
+    },
+    {
+      "type": "inline_formula",
+      "text": "$\\left\\{x \\middle| \\boldsymbol{x}={\\boldsymbol{m}}+{\\frac{1} {6}} , m \\in\\boldsymbol{Z} \\right\\} \\! , \\ \\boldsymbol{B}=\\left\\{x \\middle| \\boldsymbol{x}={\\frac{n} {2}}-{\\frac{1} {3}} , n \\in\\boldsymbol{Z} \\right\\} \\! ,$",
+      "box": [
+        207,
+        599,
+        1306,
+        729
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "inline_formula",
+      "text": "$\\boldsymbol{B}$",
+      "box": [
+        207,
+        599,
+        1306,
+        729
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "inline_formula",
+      "text": "$\\boldsymbol{c}$",
+      "box": [
+        207,
+        599,
+        1306,
+        729
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    },
+    {
+      "type": "inline_formula",
+      "text": "$B . A \\subsetneq B=C$",
+      "box": [
+        342,
+        755,
+        1251,
+        762
+      ],
+      "score": 0.5,
+      "source": "pix2text"
+    }
+  ],
+  "pages": []
+}

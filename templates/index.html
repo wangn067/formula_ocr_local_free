@@ -165,6 +165,11 @@
     .cards-scroll { flex: 1; overflow-y: auto; padding: 14px; }
     .formula-badge { display: inline-block; background: #eef2ff; color: #334da8; padding: 1px 6px; border-radius: 5px; font-size: 12px; font-weight: 700; margin-left: 6px; cursor: pointer; }
     .formula-badge:hover { background: #dce4ff; }
+    .review-badge { color: #c53b3b; font-size: 12px; margin-left: 8px; font-weight: 700; }
+    .confirmed-badge { color: #16845b; font-size: 12px; margin-left: 8px; font-weight: 700; }
+    .confirm-hint { color: var(--muted); font-size: 13px; margin-left: 10px; }
+    .confirm-hint.error { color: #c53b3b; font-weight: 700; }
+    .confirm-hint.success { color: #16845b; font-weight: 700; }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; z-index: 1000; }
     .modal-overlay.show { display: flex; }
     .modal { background: #fff; border-radius: 16px; width: 90%; max-width: 640px; max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
@@ -304,10 +309,12 @@
         <div class="tab-panel" id="panel-cards">
           <p class="preview-note">按题目卡片校对：每题确认后"生成正式 DOCX"按钮才可用。公式仍用 LaTeX，例如 <code>$x^2$</code>、<code>\frac{1}{2}</code>。<span id="confirmStatus" style="color:#16845b;font-weight:700;"></span></p>
           <div id="questionsContainer"></div>
-          <div class="actions" style="margin-top: 12px; flex-wrap: wrap; gap: 8px;">
+          <div class="actions" style="margin-top: 12px; flex-wrap: wrap; gap: 8px; align-items: center;">
             <button class="button success" id="regenerateBtn" type="button" disabled>生成正式 DOCX（需逐题确认）</button>
             <button class="button ghost" id="draftBtn" type="button">导出草稿（跳过确认）</button>
             <button class="button ghost" id="copyBtn" type="button">复制校对文本</button>
+            <span class="confirm-hint" id="confirmHint"></span>
+            <button class="button ghost" id="locateUnconfirmedBtn" type="button" hidden>定位第一道未确认题</button>
           </div>
         </div>
 
@@ -398,6 +405,8 @@
   const regenerateBtn = document.getElementById('regenerateBtn');
   const draftBtn = document.getElementById('draftBtn');
   const copyBtn = document.getElementById('copyBtn');
+  const confirmHint = document.getElementById('confirmHint');
+  const locateUnconfirmedBtn = document.getElementById('locateUnconfirmedBtn');
   const copyRawBtn = document.getElementById('copyRawBtn');
   const copyCleanBtn = document.getElementById('copyCleanBtn');
   const rawMdBtn = document.getElementById('rawMdBtn');
@@ -416,6 +425,53 @@
   let jobStartedAt = 0;
   let currentQuestions = [];
   let currentWarnings = [];
+  let isGeneratingFormal = false;
+
+  function getConfirmStorageKey(jobId) {
+    return jobId ? `formula_ocr_confirmed:${jobId}` : null;
+  }
+
+  function loadConfirmedState(jobId) {
+    const key = getConfirmStorageKey(jobId);
+    if (!key) return {};
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveConfirmedState(jobId) {
+    const key = getConfirmStorageKey(jobId);
+    if (!key || !currentQuestions.length) return;
+    const state = {};
+    currentQuestions.forEach(q => {
+      if (q && q.id !== undefined) {
+        state[q.id] = !!q.confirmed;
+      }
+    });
+    try {
+      localStorage.setItem(key, JSON.stringify(state));
+    } catch (_) { /* 存储失败不阻断流程 */ }
+  }
+
+  function clearOldConfirmedState() {
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('formula_ocr_confirmed:')) keys.push(k);
+      }
+      // 保留最近 20 个任务，避免无限增长
+      if (keys.length > 20) {
+        keys.sort();
+        keys.slice(0, keys.length - 20).forEach(k => localStorage.removeItem(k));
+      }
+    } catch (_) { /* 忽略 */ }
+  }
 
   function fmtElapsed(ms) {
     const s = Math.floor(ms / 1000);
@@ -594,18 +650,41 @@
     warningList.innerHTML = currentWarnings.map(w => `<li>${escapeHtml(w)}</li>`).join('');
   }
 
+  function getQuestionId(q, idx) {
+    // 优先使用后端返回的 id，否则用题号+内容哈希生成稳定 id
+    if (q && q.id !== undefined && q.id !== null && q.id !== '') return String(q.id);
+    const hashSrc = (q.number || idx) + '|' + (q.raw_text || stemBlocksToMarkdown(q.stem_blocks).trim() || '');
+    let h = 0;
+    for (let i = 0; i < hashSrc.length; i++) {
+      h = ((h << 5) - h) + hashSrc.charCodeAt(i);
+      h |= 0;
+    }
+    return `q_${idx}_${h}`;
+  }
+
   function renderQuestions(questions) {
-    currentQuestions = questions || [];
+    currentQuestions = (questions || []).map((q, idx) => ({ ...q, _idx: idx, id: getQuestionId(q, idx) }));
     questionsContainer.innerHTML = '';
     if (!currentQuestions.length) {
       questionsContainer.innerHTML = '<p class="preview-note">未识别到结构化题目，请切换到"清洗后结果"直接编辑 Markdown。</p>';
+      updateRegenerateButton();
       return;
     }
+    const saved = loadConfirmedState(currentJobId);
     currentQuestions.forEach((q, idx) => {
+      // 初始化确认状态：优先使用本地存储，其次根据 needs_review 推断
+      if (saved[q.id] !== undefined) {
+        q.confirmed = !!saved[q.id];
+      } else if (q.confirmed === undefined) {
+        q.confirmed = q.needs_review === false;
+      }
+      q.needs_review = !q.confirmed;
+
       const stem = stemBlocksToMarkdown(q.stem_blocks).trim();
       const card = document.createElement('div');
       card.className = 'question-card';
       card.dataset.index = idx;
+      card.dataset.questionId = q.id;
       let optionsHtml = '';
       if (q.options && q.options.length) {
         optionsHtml = '<div class="options-grid">' + q.options.map(o => ''
@@ -615,12 +694,14 @@
           + '</div>'
         ).join('') + '</div>';
       }
-      const needsReviewBadge = q.needs_review ? '<span style="color:red;font-size:12px;margin-left:8px;">(需校对)</span>' : '';
+      const statusBadge = q.confirmed
+        ? '<span class="confirmed-badge">已确认</span>'
+        : '<span class="review-badge">需校对</span>';
       const qWarnings = (q.warnings || []).length ? '<div style="color:#c53b3b;font-size:12px;margin-top:4px;">' + q.warnings.map(w => escapeHtml(w)).join('<br>') + '</div>' : '';
       card.innerHTML = ''
         + '<h4>'
         + '第 <input type="number" class="qnum-editor" value="' + q.number + '" min="1" style="width:48px;text-align:center;font-weight:700;" data-original="' + q.number + '"> 题'
-        + needsReviewBadge
+        + statusBadge
         + '</h4>'
         + qWarnings
         + '<div class="field">'
@@ -632,15 +713,41 @@
         + optionsHtml
         + '</div>'
         + '<div class="field">'
-        + '<label><input type="checkbox" class="question-confirm" data-index="' + idx + '"> 本题已确认无误</label>'
+        + '<label><input type="checkbox" class="question-confirm" data-index="' + idx + '" ' + (q.confirmed ? 'checked' : '') + '> 本题已确认无误</label>'
         + '</div>'
       ;
       questionsContainer.appendChild(card);
     });
 
     document.querySelectorAll('.question-confirm').forEach(checkbox => {
-      checkbox.addEventListener('change', updateRegenerateButton);
+      checkbox.addEventListener('change', handleConfirmChange);
     });
+    updateRegenerateButton();
+  }
+
+  function handleConfirmChange(event) {
+    const checkbox = event.target;
+    const idx = Number(checkbox.dataset.index);
+    const q = currentQuestions[idx];
+    if (!q) return;
+    const confirmed = checkbox.checked;
+    q.confirmed = confirmed;
+    q.needs_review = !confirmed;
+    q.reviewStatus = confirmed ? 'confirmed' : 'pending';
+    saveConfirmedState(currentJobId);
+
+    // 同步更新卡片状态显示
+    const card = questionsContainer.querySelector(`.question-card[data-index="${idx}"]`);
+    if (card) {
+      const h4 = card.querySelector('h4');
+      const oldBadge = h4.querySelector('.review-badge, .confirmed-badge');
+      if (oldBadge) oldBadge.remove();
+      const newBadge = document.createElement('span');
+      newBadge.className = confirmed ? 'confirmed-badge' : 'review-badge';
+      newBadge.textContent = confirmed ? '已确认' : '需校对';
+      h4.appendChild(newBadge);
+    }
+
     updateRegenerateButton();
   }
 function rebuildMarkdownFromCards() {
@@ -801,23 +908,39 @@ function switchTab(name) {
 
 
   function updateRegenerateButton() {
-    const confirmCheckboxes = document.querySelectorAll('.question-confirm');
-    const total = confirmCheckboxes.length;
-    const confirmed = Array.from(confirmCheckboxes).filter(cb => cb.checked).length;
+    const total = currentQuestions.length;
+    const confirmed = currentQuestions.filter(q => q.confirmed).length;
+    const unconfirmed = total - confirmed;
     const statusLabel = document.getElementById('confirmStatus');
     if (statusLabel) {
       statusLabel.textContent = total > 0 ? `（${confirmed}/${total} 题已确认）` : '';
     }
+
+    // 更新提示文案和定位按钮
+    if (total === 0) {
+      confirmHint.textContent = '';
+      locateUnconfirmedBtn.hidden = true;
+    } else if (unconfirmed > 0) {
+      confirmHint.textContent = `还有 ${unconfirmed} 道题未确认`;
+      confirmHint.className = 'confirm-hint error';
+      locateUnconfirmedBtn.hidden = false;
+    } else {
+      confirmHint.textContent = '全部题目已确认，可以生成正式 DOCX';
+      confirmHint.className = 'confirm-hint success';
+      locateUnconfirmedBtn.hidden = true;
+    }
+
+    const shouldDisable = isGeneratingFormal || total === 0 || unconfirmed > 0;
     if (total === 0) {
       regenerateBtn.disabled = true;
       regenerateBtn.textContent = '生成正式 DOCX（需逐题确认）';
+      regenerateBtn.style.background = '';
       return;
     }
-    const allConfirmed = confirmed === total;
-    if (allConfirmed) {
-      regenerateBtn.disabled = false;
-      regenerateBtn.textContent = '生成正式 DOCX';
-      regenerateBtn.style.background = '#16845b';
+    if (unconfirmed === 0) {
+      regenerateBtn.disabled = shouldDisable;
+      regenerateBtn.textContent = isGeneratingFormal ? '正在生成 DOCX……' : '生成正式 DOCX';
+      regenerateBtn.style.background = isGeneratingFormal ? '' : '#16845b';
     } else {
       regenerateBtn.disabled = true;
       regenerateBtn.textContent = `生成正式 DOCX（${confirmed}/${total} 题已确认）`;
@@ -856,13 +979,26 @@ function switchTab(name) {
 
   regenerateBtn.addEventListener('click', async () => {
     if (!currentJobId) return;
+    const total = currentQuestions.length;
+    const unconfirmed = currentQuestions.filter(q => !q.confirmed).length;
+    if (total === 0) {
+      showStatus('没有可生成的题目。', 0, 'error');
+      return;
+    }
+    if (unconfirmed > 0) {
+      showStatus(`还有 ${unconfirmed} 道题未确认，请逐题勾选“本题已确认无误”。`, 0, 'error');
+      locateFirstUnconfirmed();
+      return;
+    }
     const markdown = rebuildMarkdownFromCards().trim();
     if (!markdown) {
       showStatus('校对文本不能为空。', 100, 'error');
       return;
     }
+    isGeneratingFormal = true;
+    updateRegenerateButton();
     regenerateBtn.disabled = true;
-    showStatus('正在按校对后的内容重新生成 DOCX……', 96);
+    showStatus('正在生成 DOCX……', 96);
     try {
       const response = await fetch(`/api/jobs/${currentJobId}/regenerate`, {
         method: 'POST',
@@ -875,6 +1011,23 @@ function switchTab(name) {
       docxBtn.href = `/api/jobs/${currentJobId}/download/docx?t=${stamp}`;
       mdBtn.href = `/api/jobs/${currentJobId}/download/md?t=${stamp}`;
       previewFrame.src = `/api/jobs/${currentJobId}/preview?nocache=${stamp}`;
+      // 自动触发下载
+      try {
+        const downloadRes = await fetch(docxBtn.href);
+        if (downloadRes.ok) {
+          const blob = await downloadRes.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = data.filename || `result_${currentJobId}.docx`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+      } catch (downloadErr) {
+        console.warn('自动下载失败，用户可点击顶部“下载 DOCX”按钮手动下载：', downloadErr);
+      }
       if (data.docx_info && data.docx_info.has_raw_latex) {
         showStatus('已重新生成，但 DOCX 中仍存在未转换的 LaTeX 命令，请检查公式。', 100, 'error');
       } else {
@@ -883,9 +1036,24 @@ function switchTab(name) {
     } catch (error) {
       showStatus(error.message || '重新生成失败', 100, 'error');
     } finally {
-      regenerateBtn.disabled = false;
+      isGeneratingFormal = false;
+      updateRegenerateButton();
     }
   });
+
+  function locateFirstUnconfirmed() {
+    const idx = currentQuestions.findIndex(q => !q.confirmed);
+    if (idx < 0) return;
+    const card = questionsContainer.querySelector(`.question-card[data-index="${idx}"]`);
+    if (card) {
+      switchTab('cards');
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.style.outline = '2px solid #315efb';
+      setTimeout(() => { card.style.outline = ''; }, 1500);
+    }
+  }
+
+  locateUnconfirmedBtn.addEventListener('click', locateFirstUnconfirmed);
 
   copyBtn.addEventListener('click', async () => {
     const text = rebuildMarkdownFromCards();

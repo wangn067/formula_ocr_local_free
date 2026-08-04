@@ -1,0 +1,9 @@
+type=TEXT
+box=[536, 97, 1675, 154]
+text=
+ $= B$ B.ASB
+$$
+\textit{\textbf{c . B}} \subseteq\textit{\textbf{A}}
+$$
+D.A S B
+

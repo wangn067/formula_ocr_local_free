@@ -1,0 +1,3 @@
+type=FIGURE
+box=[1737, 0, 2162, 326]
+text=

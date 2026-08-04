@@ -1,0 +1,4 @@
+type=TEXT
+box=[445, 596, 1547, 734]
+text=14指集 $A={\Big\{} x {\Big|} x=m+{\textstyle{\frac{1} {6}}} , m \in\mathbf{Z} {\Big\}} , \, \, \, B={\Big\{} x {\Big|} x={\textstyle{\frac{n} {2}}}-{\textstyle{\frac{1} {3}}} , n \in\mathbf{Z} {\Big\}} , \, \, \, C={\Big\{} x {\Big|} x={\textstyle{\frac{p} {2}}}+{\textstyle{\frac{1} {6}}} , p \in\mathbf{Z} {\Big\}} ,$ 则集合4， $B , \ c$ 之间的关系是（
+

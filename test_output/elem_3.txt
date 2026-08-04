@@ -1,0 +1,7 @@
+type=TEXT
+box=[462, 738, 1515, 797]
+text=
+$$
+A . A=B=C \qquad\qquad B . A \sqsubseteq B=C \qquad\qquad C . A \sqsubseteq B \sqsubseteq C \qquad\qquad D . B \sqsubseteq C \subsetneq A
+$$
+

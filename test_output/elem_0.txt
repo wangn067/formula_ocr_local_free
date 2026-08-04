@@ -1,0 +1,5 @@
+type=TEXT
+box=[573, 36, 1713, 93]
+text=合 $\mathbf{\partial} A=\{x | x=3 k+2 , k \in N \} , \ B=\{y | y=6 m+5 , m \in N \}$ ，贝 $\boldsymbol{B}$ 之间的关系是(
+则集合4，
+
